@@ -30,8 +30,8 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             server/package-lock.json
-      - run: npm ci
-      - run: npm --prefix server ci
+      - run: npm ci --registry=https://registry.npmjs.org
+      - run: npm --prefix server ci --registry=https://registry.npmjs.org
       - run: npm run public:check
       - run: npm run format:check
       - run: npm run comments:check
