@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<configuration>
+  <property name="LOG_DIR" value="${LOG_DIR:-/var/log/miji}" />
+  <property
+    name="MIJI_PATTERN"
+    value="%d{yyyy-MM-dd HH:mm:ss.SSS,Asia/Shanghai} %-5level [%thread] %logger{48} - %msg%n%ex"
+  />
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <charset>UTF-8</charset>
+      <pattern>${MIJI_PATTERN}</pattern>
+    </encoder>
+  </appender>
+  <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_DIR}/application.log</file>
+    <encoder>
+      <charset>UTF-8</charset>
+      <pattern>${MIJI_PATTERN}</pattern>
+    </encoder>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <fileNamePattern>
+        ${LOG_DIR}/application.%d{yyyy-MM-dd,Asia/Shanghai}.%i.log.gz
+      </fileNamePattern>
+      <!-- Today plus six archived calendar days. Hourly cleanup also handles idle logs. -->
+      <maxHistory>6</maxHistory>
+      <maxFileSize>20MB</maxFileSize>
+      <totalSizeCap>256MB</totalSizeCap>
+      <cleanHistoryOnStart>true</cleanHistoryOnStart>
+    </rollingPolicy>
+  </appender>
+  <root level="INFO">
+    <appender-ref ref="CONSOLE" />
+    <appender-ref ref="FILE" />
+  </root>
+</configuration>

@@ -229,7 +229,7 @@ export default function AiPanel({ date, savePlans, openDiary }: Props) {
       >
         <header className="timeline-heading">
           <div>
-            <small>MY LITTLE DAYS · 灵感小伙伴</small>
+            <small>咪记 · 灵感小伙伴</small>
             <h2 id="ai-title">✦ 给想法一点帮忙</h2>
           </div>
           <button

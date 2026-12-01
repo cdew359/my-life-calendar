@@ -31,7 +31,8 @@ git push
 
 ## 简历表述示例
 
-**My Life Calendar｜个人日历与日记助手**  
+**咪记｜个人记录项目**
+
 源码：`https://github.com/cdew359/my-life-calendar`  
 技术：Java 17、Spring Boot、Spring Cloud、Nacos、MyBatis、MySQL、Redis、Elasticsearch、Spring AI。
 

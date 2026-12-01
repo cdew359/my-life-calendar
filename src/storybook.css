@@ -40,6 +40,68 @@ select:focus-visible {
   align-items: center;
   gap: 20px;
 }
+.feature-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.feature-nav > .timeline-entry {
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 15px;
+  box-shadow: 0 3px 0 var(--line);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.feature-nav > .timeline-entry span {
+  font-size: inherit;
+}
+.feature-nav > .timeline-entry small {
+  display: none;
+}
+@media (min-width: 861px) and (max-width: 1150px) {
+  .topbar .month-nav {
+    margin-left: auto;
+  }
+  .topbar .feature-nav {
+    flex: 1 1 50%;
+  }
+}
+@media (max-width: 600px) {
+  .topbar {
+    gap: 16px 12px;
+  }
+  .feature-nav {
+    justify-content: flex-end;
+    flex: 1;
+    gap: 7px;
+  }
+  .feature-nav > .timeline-entry {
+    padding: 9px;
+    font-size: 12px;
+  }
+  .feature-nav > .bookkeeping-entry span {
+    font-size: 0;
+  }
+  .feature-nav > .bookkeeping-entry span::after {
+    content: "🐾 记账";
+    font-size: 12px;
+  }
+  .feature-nav > .diary-entry span {
+    font-size: 0;
+  }
+  .feature-nav > .diary-entry span::after {
+    content: "✎ 日记";
+    font-size: 12px;
+  }
+  .topbar .month-nav {
+    flex-basis: 100%;
+  }
+}
 .brand-eyebrow {
   font-size: 10px;
   font-weight: 750;
@@ -291,6 +353,49 @@ select:focus-visible {
 }
 .panel {
   padding: 22px 20px;
+}
+/* 桌面侧栏随月历等高；长列表在日详情内部滚动。 */
+@media (min-width: 861px) {
+  .panel-col {
+    contain: size;
+    align-self: stretch;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel-col > .timeline-entry {
+    flex: none;
+    padding: 13px 18px;
+    gap: 4px;
+    margin-bottom: 0;
+  }
+  .panel-col > .panel {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    position: static;
+    padding: 18px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  .panel-col .daily-finance {
+    margin: 12px 0 14px;
+  }
+  .panel-col .daily-finance-values > div {
+    padding: 9px 12px;
+    gap: 3px;
+  }
+  .panel-col .day-section {
+    margin-top: 12px;
+  }
+  .panel-col .quick-add {
+    margin: 8px 0;
+  }
+  .panel-col .empty-sm {
+    padding: 10px;
+  }
 }
 .panel-head {
   padding-bottom: 10px;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import DailySummary from "../features/bookkeeping/DailySummary";
 import { AnimatePresence, motion } from "motion/react";
 import { parseKey, WEEKDAY_FULL } from "../lib/dates";
 import { lunarFull } from "../lib/lunar";
@@ -143,6 +144,7 @@ export default function DayPanel({
         )}
       </div>
       <p className="panel-lunar">{lunarText}</p>
+      <DailySummary date={dateKey} />
 
       {activeHabits.length > 0 && (
         <section className="day-section">

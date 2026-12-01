@@ -1,0 +1,8 @@
+-- Run with a deployment administrator, after replacing the placeholder privately.
+-- Import bookkeeping-service/src/main/resources/schema.sql with the administrator.
+-- Runtime credentials have no CREATE, DROP, ALTER, GRANT or cross-schema privileges.
+CREATE DATABASE IF NOT EXISTS miji_bookkeeping
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+CREATE USER IF NOT EXISTS 'miji_bookkeeping'@'%'
+  IDENTIFIED BY 'REPLACE_WITH_A_PRIVATE_GENERATED_PASSWORD';
+GRANT SELECT, INSERT, UPDATE, DELETE ON miji_bookkeeping.* TO 'miji_bookkeeping'@'%';

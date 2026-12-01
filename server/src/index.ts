@@ -37,7 +37,7 @@ const app =
     : createApp(config, diary as DiaryService | undefined);
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
-  console.log(`日历表同步 API 启动: http://localhost:${info.port}`);
+  console.log(`咪记同步 API 启动: http://localhost:${info.port}`);
 });
 for (const signal of ["SIGTERM", "SIGINT"] as const)
   process.once(signal, () => {

@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly retention of Miji logs
+
+[Timer]
+OnBootSec=5min
+OnCalendar=*-*-* *:15:00 Asia/Shanghai
+Persistent=true
+
+[Install]
+WantedBy=timers.target

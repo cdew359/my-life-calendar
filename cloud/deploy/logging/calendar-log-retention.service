@@ -1,0 +1,9 @@
+[Unit]
+Description=Retain seven calendar days of Miji and Nacos logs
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/my-life/calendar-cloud-trial/deploy/logging/retain_logs.py
+Nice=10
+IOSchedulingClass=idle
+UMask=0027

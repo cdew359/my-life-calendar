@@ -28,6 +28,7 @@
     <module>user-service</module>
     <module>calendar-service</module>
     <module>diary-service</module>
+    <module>bookkeeping-service</module>
   </modules>
   <dependencyManagement>
     <dependencies>

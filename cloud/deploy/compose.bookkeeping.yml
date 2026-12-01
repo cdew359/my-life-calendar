@@ -1,0 +1,39 @@
+# Add only after creating the dedicated schema/user and the writable log directories.
+# Start just this service: --profile bookkeeping up -d --no-deps bookkeeping-service
+services:
+  bookkeeping-service:
+    profiles: [bookkeeping]
+    image: calendar-cloud/bookkeeping-service:${BOOKKEEPING_IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args: { SERVICE: bookkeeping-service }
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+    environment:
+      JAVA_TOOL_OPTIONS: -Duser.home=/tmp -Xms32m -Xmx96m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=24m -XX:MaxDirectMemorySize=24m -Xss512k -XX:+UseSerialGC -XX:ActiveProcessorCount=1 -XX:+ExitOnOutOfMemoryError
+      NACOS_SERVER_ADDR: nacos:8848
+      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
+      NACOS_PASSWORD: ${NACOS_PASSWORD:?Configure private Nacos credentials}
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-public}
+      SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS: ${NACOS_PRIVATE_NETWORK:?Configure private network}
+      BOOKKEEPING_MYSQL_URL: jdbc:mysql://mysql:3306/miji_bookkeeping?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      BOOKKEEPING_MYSQL_USER: miji_bookkeeping
+      BOOKKEEPING_MYSQL_PASSWORD: ${BOOKKEEPING_MYSQL_PASSWORD:?Configure dedicated database password}
+      BOOKKEEPING_SCHEMA_INIT: never
+      TOKEN_SECRET: ${TOKEN_SECRET:?Configure existing signing secret}
+      LEGACY_TOKEN_SECRET: ${LEGACY_TOKEN_SECRET:-}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Configure existing internal credential}
+      LOGGING_CONFIG: file:/opt/miji-logging/logback-spring.xml
+      LOG_DIR: /var/log/miji
+    volumes:
+      - ./logging/logback-spring.xml:/opt/miji-logging/logback-spring.xml:ro
+      - /opt/my-life/calendar-logs/bookkeeping-service:/var/log/miji
+      - /opt/my-life/calendar-logs/bookkeeping-service/nacos-client:/tmp/logs/nacos
+    networks: [private]
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "2" }

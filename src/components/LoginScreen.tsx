@@ -84,8 +84,8 @@ export default function LoginScreen({ defaultServer, allowSkip, onSkip, onConnec
           <span className="login-logo" aria-hidden="true">
             <CalendarBuddy />
           </span>
-          <h1>日历表</h1>
-          <p>把计划和小确幸，装进每一天</p>
+          <h1>咪记</h1>
+          <p>记下安排，也记下生活</p>
         </div>
 
         <input

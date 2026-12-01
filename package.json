@@ -1,8 +1,8 @@
 {
   "name": "calendar",
-  "productName": "日历表",
+  "productName": "咪记",
   "private": true,
-  "version": "0.6.2",
+  "version": "0.7.2",
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -53,7 +53,8 @@
   },
   "build": {
     "appId": "com.mylife.calendar",
-    "productName": "日历表",
+    "productName": "咪记",
+    "artifactName": "miji-setup-${version}.${ext}",
     "directories": {
       "output": "release"
     },
@@ -74,6 +75,6 @@
       "deleteAppDataOnUninstall": false
     }
   },
-  "description": "计划要做的事，收下做成的事",
+  "description": "咪记，记下安排，也记下生活",
   "author": "laomi"
 }

@@ -1,4 +1,4 @@
-# 日历表同步 API + 网页 · 独立部署（不改动照见的 compose）
+# 咪记同步 API + 网页 · 独立部署（不改动照见的 compose）
 # 放置：/opt/my-life/calendar/docker-compose.yml
 # 启动：cd /opt/my-life/calendar && sudo docker compose up -d --build
 #

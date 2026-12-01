@@ -1,0 +1,10 @@
+[Unit]
+Description=Check optional bookkeeping service before the whole-stack guard threshold
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=20s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

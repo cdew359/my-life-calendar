@@ -84,7 +84,7 @@ export default function TimelinePanel({ data, date, save, toggle }: Props) {
       >
         <header className="timeline-heading">
           <div>
-            <small>MY LITTLE DAYS · 给时间一点安排</small>
+            <small>咪记 · 给时间一点安排</small>
             <h2 id="timeline-title">{viewDate} · 时间预排</h2>
           </div>
           <button onClick={() => setOpen(false)} aria-label="关闭时间预排">

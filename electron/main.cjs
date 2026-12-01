@@ -23,12 +23,14 @@ const useFile = app.isPackaged || argv.includes("--dist");
 const devUrl = useFile ? null : process.env.VITE_DEV_SERVER_URL || "http://localhost:5180";
 const startHidden = argv.includes("--hidden");
 const isSmoke = argv.includes("--smoke");
-// Smoke checks always use disposable data, never the installed user profile.
-if (isSmoke)
-  app.setPath(
-    "userData",
-    fs.mkdtempSync(path.join(require("node:os").tmpdir(), "calendar-smoke-")),
-  );
+// 产品改名后沿用旧目录，保留本地记录、登录配置与提醒状态。
+// 冒烟模式始终使用独立临时目录，不读取安装用户的真实资料。
+const profileDirectory = isSmoke
+  ? fs.mkdtempSync(path.join(require("node:os").tmpdir(), "calendar-smoke-"))
+  : path.join(app.getPath("appData"), "日历表");
+fs.mkdirSync(profileDirectory, { recursive: true });
+app.setPath("userData", profileDirectory);
+app.setName("咪记");
 
 let mainWindow = null;
 let quickWindow = null;
@@ -733,7 +735,7 @@ function checkReminders() {
     firedState[r.id] = today;
     changed = true;
     try {
-      const notice = new Notification({ title: "日历表提醒", body: r.text });
+      const notice = new Notification({ title: "咪记提醒", body: r.text });
       notice.on("click", showMainWindow);
       notice.show();
     } catch (err) {
@@ -904,10 +906,10 @@ function iconPath() {
 function createTray() {
   const icon = nativeImage.createFromPath(iconPath()).resize({ width: 16, height: 16 });
   tray = new Tray(icon);
-  tray.setToolTip(`日历表 — ${QUICK_ADD_ACCELERATOR} 快速添加`);
+  tray.setToolTip(`咪记 — ${QUICK_ADD_ACCELERATOR} 快速添加`);
 
   const template = [
-    { label: "显示日历表", click: showMainWindow },
+    { label: "打开咪记", click: showMainWindow },
     { label: "快速添加", accelerator: QUICK_ADD_ACCELERATOR, click: showQuickAdd },
     {
       label: "开机自启",

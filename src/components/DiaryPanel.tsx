@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { getSyncConfig } from "../lib/syncEngine";
 import { validDiaryDate, type DiaryEntry, type DiarySearch } from "../lib/diary";
 import "./diary.css";
+import { useConfirmation } from "./useConfirmation";
 type Config = NonNullable<ReturnType<typeof getSyncConfig>>;
 class DiaryError extends Error {
   /** 记录日记接口返回的 HTTP 状态，用于区分版本冲突与其他错误。 */
@@ -77,7 +78,7 @@ export default function DiaryPanel({
       >
         <header className="timeline-heading">
           <div>
-            <small>MY LITTLE DAYS · 日记本</small>
+            <small>咪记 · 日记本</small>
             <h2 id="diary-title">留住每一天</h2>
           </div>
           <button onClick={() => setOpen(false)} aria-label="关闭日记">
@@ -131,6 +132,7 @@ export default function DiaryPanel({
 }
 /** 管理某一天的日记正文、草稿和云端版本冲突。 */
 function DiaryEditor({ date, cfg }: { date: string; cfg: Config | null }) {
+  const { confirm, confirmation } = useConfirmation();
   const key =
     "calendar.diary.draft:" +
     JSON.stringify([cfg?.server ?? "local", cfg?.username ?? "local", date]);
@@ -237,7 +239,7 @@ function DiaryEditor({ date, cfg }: { date: string; cfg: Config | null }) {
   }
   /** 重新读取云端日记，用于查看最新版本或处理保存冲突。 */
   async function reload() {
-    if (!cfg || !window.confirm("载入云端会替换当前编辑内容。请先导出需要保留的草稿。继续？"))
+    if (!cfg || !(await confirm("载入云端会替换当前编辑内容。请先导出需要保留的草稿。继续？")))
       return;
     setBusy(true);
     try {
@@ -262,7 +264,7 @@ function DiaryEditor({ date, cfg }: { date: string; cfg: Config | null }) {
   /** 按当前版本号保存或删除日记；冲突时保留草稿供用户处理。 */
   async function save(remove = false) {
     if (!cfg) return;
-    if (remove && !window.confirm("删除这一天的云端日记和本地草稿？")) return;
+    if (remove && !(await confirm("删除这一天的云端日记和本地草稿？"))) return;
     setBusy(true);
     try {
       if (remove) {
@@ -298,6 +300,7 @@ function DiaryEditor({ date, cfg }: { date: string; cfg: Config | null }) {
   }
   return (
     <section className="diary-editor" aria-busy={busy || loading}>
+      {confirmation}
       <label>
         给今天起个标题
         <input

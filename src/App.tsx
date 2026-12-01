@@ -1,6 +1,8 @@
 import { browserStorage as localStorage } from "./lib/browserStorage";
 import TimelinePanel from "./components/TimelinePanel";
 import DiaryPanel from "./components/DiaryPanel";
+import BookkeepingPanel from "./features/bookkeeping/BookkeepingPanel";
+import { useConfirmation } from "./components/useConfirmation";
 import AiPanel from "./components/AiPanel";
 import { onDay } from "./lib/timelines";
 import CalendarBuddy from "./components/CalendarBuddy";
@@ -27,6 +29,7 @@ import { DEFAULT_SYNC_SERVER } from "./lib/config";
 
 /** 组合月历、每日计划、日记和账号同步等主界面。 */
 export default function App() {
+  const { confirm, confirmation } = useConfirmation();
   const today = todayKey();
   const [view, setView] = useState(() => {
     const now = new Date();
@@ -317,15 +320,29 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-eyebrow">MY LITTLE DAYS · 我的小日子</span>
+          <span className="brand-eyebrow">记下安排，也记下生活</span>
           <h1>
-            日历表
+            咪记
             <span className="brand-flower" aria-hidden="true">
               ✿
             </span>
           </h1>
           <p className="tagline">计划要做的事，收下做成的事</p>
         </div>
+        <nav className="feature-nav" aria-label="生活记录快捷入口">
+          <BookkeepingPanel key={JSON.stringify([syncUser, syncConfigured])} />
+          <DiaryPanel
+            key={JSON.stringify([syncUser, syncConfigured])}
+            date={selected}
+            requestedDate={requestedDiary}
+          />
+          <AiPanel
+            key={JSON.stringify([syncUser, syncConfigured])}
+            date={selected}
+            savePlans={addAiPlans}
+            openDiary={(date) => setRequestedDiary({ date, nonce: Date.now() })}
+          />
+        </nav>
         <nav className="month-nav">
           <button className="icon-btn" onClick={() => go(-1)} aria-label="上一个月">
             ‹
@@ -544,17 +561,6 @@ export default function App() {
           </motion.div>
         </section>
         <aside className="panel-col">
-          <DiaryPanel
-            key={JSON.stringify([syncUser, syncConfigured])}
-            date={selected}
-            requestedDate={requestedDiary}
-          />
-          <AiPanel
-            key={JSON.stringify([syncUser, syncConfigured])}
-            date={selected}
-            savePlans={addAiPlans}
-            openDiary={(date) => setRequestedDiary({ date, nonce: Date.now() })}
-          />
           <TimelinePanel data={data} date={selected} save={saveTimeline} toggle={togglePlan} />
           <DayPanel
             dateKey={selected}
@@ -589,7 +595,7 @@ export default function App() {
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `日历表备份-${today}.json`;
+            a.download = `咪记备份-${today}.json`;
             a.click();
             URL.revokeObjectURL(url);
           }}
@@ -611,9 +617,9 @@ export default function App() {
                 const parsed = JSON.parse(await file.text());
                 const cleaned = coerceData(parsed.data ?? parsed);
                 if (
-                  !window.confirm(
+                  !(await confirm(
                     `导入将覆盖当前全部数据（计划 ${cleaned.plans.length} 条、记录 ${cleaned.notes.length} 条、习惯 ${cleaned.habits.length} 个、纪念日 ${cleaned.anniversaries.length} 个、提醒 ${cleaned.reminders.length} 条）。继续？`,
-                  )
+                  ))
                 ) {
                   return;
                 }
@@ -627,6 +633,7 @@ export default function App() {
         </label>
       </footer>
 
+      {confirmation}
       {toast && (
         <div className="reminder-toast" role="status">
           <span className="reminder-toast-icon">⏰</span>

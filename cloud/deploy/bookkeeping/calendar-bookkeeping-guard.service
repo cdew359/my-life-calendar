@@ -1,0 +1,7 @@
+[Unit]
+Description=Resource guard for the optional bookkeeping service only
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/my-life/calendar-cloud-trial/deploy/bookkeeping/guard.py
+UMask=0077

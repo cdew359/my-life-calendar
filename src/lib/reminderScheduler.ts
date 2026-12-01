@@ -37,7 +37,7 @@ export function useReminderScheduler(
         onToast(r.text);
         if ("Notification" in window && Notification.permission === "granted") {
           try {
-            new Notification("日历表提醒", { body: r.text });
+            new Notification("咪记提醒", { body: r.text });
           } catch {
             // 通知构造失败仅影响弹窗，不影响页内 toast
           }

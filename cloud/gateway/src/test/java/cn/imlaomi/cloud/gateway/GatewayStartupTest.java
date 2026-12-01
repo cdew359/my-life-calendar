@@ -31,7 +31,7 @@ class GatewayStartupTest {
                 .map(r -> r.getId())
                 .collectList()
                 .block()
-        ).containsExactlyInAnyOrder("users", "calendar", "ai", "diaries");
+        ).containsExactlyInAnyOrder("users", "calendar", "ai", "diaries", "bookkeeping");
         var ai = routes
             .getRoutes()
             .filter(r -> r.getId().equals("ai"))

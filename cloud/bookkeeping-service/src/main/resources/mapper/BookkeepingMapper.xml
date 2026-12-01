@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.bookkeeping.dao.BookkeepingDao">
+  <insert id="initialize">
+    INSERT INTO
+    book_ledger(id,owner_id,name,currency,created_at) VALUES(#{id},#{ownerId},#{name},#{currency},#{createdAt}) ON
+    DUPLICATE KEY UPDATE id=id
+  </insert>
+  <select id="ledger" resultType="cn.imlaomi.cloud.bookkeeping.entity.BookLedgerEntity">
+    SELECT id,owner_id,name,currency,created_at FROM book_ledger WHERE owner_id=#{owner}
+  </select>
+  <insert id="seed">
+    INSERT INTO
+    book_category(id,ledger_id,code,type,name,sort_order) VALUES(#{id},#{ledgerId},#{code},#{type},#{name},#{sortOrder}) ON
+    DUPLICATE KEY UPDATE id=id
+  </insert>
+  <select id="categories" resultType="cn.imlaomi.cloud.bookkeeping.entity.BookCategoryEntity">
+    SELECT * FROM book_category WHERE ledger_id=#{ledger}
+    <if test="type != null">AND type=#{type}</if>
+    ORDER BY sort_order,id
+  </select>
+  <select id="category" resultType="cn.imlaomi.cloud.bookkeeping.entity.BookCategoryEntity">
+    SELECT * FROM book_category WHERE ledger_id=#{ledger} AND id=#{id}
+  </select>
+  <insert id="insert">
+    INSERT INTO
+    book_transaction(id,ledger_id,client_request_id,create_fingerprint,type,amount_cent,category_id,occurred_on,remark,version,created_at,updated_at,deleted_at)
+    VALUES(#{id},#{ledgerId},#{clientRequestId},#{createFingerprint},#{type},#{amountCent},#{categoryId},#{occurredOn},#{remark},#{version},#{createdAt},#{updatedAt},#{deletedAt}) ON
+    DUPLICATE KEY UPDATE id=id
+  </insert>
+  <select id="byRequest" resultType="cn.imlaomi.cloud.bookkeeping.entity.BookTransactionEntity">
+    SELECT * FROM book_transaction WHERE ledger_id=#{ledger} AND client_request_id=#{request} FOR
+    UPDATE
+  </select>
+  <select id="transaction" resultType="cn.imlaomi.cloud.bookkeeping.entity.BookTransactionEntity">
+    SELECT * FROM book_transaction WHERE ledger_id=#{ledger} AND id=#{id} FOR UPDATE
+  </select>
+  <update id="update">
+    UPDATE book_transaction SET
+    type=#{row.type},amount_cent=#{row.amountCent},category_id=#{row.categoryId},occurred_on=#{row.occurredOn},remark=#{row.remark},version=version+1,updated_at=#{row.updatedAt}
+    WHERE ledger_id=#{row.ledgerId} AND id=#{row.id} AND version=#{expected} AND deleted_at IS NULL
+  </update>
+  <update id="delete">
+    UPDATE book_transaction SET deleted_at=#{now},updated_at=#{now},version=version+1 WHERE
+    ledger_id=#{ledger} AND id=#{id} AND version=#{expected} AND deleted_at IS NULL
+  </update>
+  <sql id="filter">
+    <![CDATA[ ledger_id=#{ledger} AND deleted_at IS NULL AND occurred_on >= #{start} ]]>
+    <if test="end != null">
+      AND occurred_on &lt; #{end}
+    </if>
+    <if test="type != null">AND type=#{type}</if>
+    <if test="category != null">AND category_id=#{category}</if>
+  </sql>
+  <select id="list" resultType="cn.imlaomi.cloud.bookkeeping.entity.BookTransactionEntity">
+    SELECT * FROM book_transaction WHERE
+    <include refid="filter" />
+    ORDER BY occurred_on DESC,created_at DESC,id DESC LIMIT #{size} OFFSET #{offset}
+  </select>
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM book_transaction WHERE
+    <include refid="filter" />
+  </select>
+  <select id="aggregate" resultType="cn.imlaomi.cloud.bookkeeping.entity.BookAggregateEntity">
+    SELECT t.type,t.category_id,c.name,SUM(t.amount_cent) AS amount_cent,COUNT(*) AS count
+    FROM book_transaction t JOIN book_category c ON t.category_id=c.id AND t.ledger_id=c.ledger_id
+    AND t.type=c.type
+    <![CDATA[ WHERE t.ledger_id=#{ledger} AND t.deleted_at IS NULL AND t.occurred_on >= #{start} ]]>
+    <if test="end != null">
+      AND t.occurred_on &lt; #{end}
+    </if>
+    GROUP BY t.type,t.category_id,c.name
+  </select>
+</mapper>

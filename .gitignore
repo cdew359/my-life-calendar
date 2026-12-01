@@ -65,6 +65,10 @@ data-*.json
 !/cloud/deploy/Dockerfile
 !/cloud/deploy/compose.yml
 !/cloud/deploy/compose.nginx.yml
+!/cloud/deploy/compose.logging.yml
+!/cloud/deploy/compose.bookkeeping.yml
+!/cloud/deploy/bookkeeping/
+!/cloud/deploy/logging/
 !/cloud/deploy/nginx-cloud-map.conf
 !/cloud/deploy/nginx-cloud-proxy.inc
 !/cloud/deploy/nacos-config/
@@ -76,6 +80,7 @@ data-*.json
 !/cloud/deploy/calendar-shared-mysql-backup.timer
 /cloud/tests/*.py
 !/cloud/tests/test_pressure_guard.py
+!/cloud/tests/test_bookkeeping_guard.py
 
 # Editor, Python and OS caches
 .idea/

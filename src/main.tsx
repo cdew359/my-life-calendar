@@ -32,7 +32,7 @@ createRoot(document.getElementById("root")!).render(
     {isQuickWindow ? <QuickAdd /> : <App />}
     {!window.desktopAPI && !isQuickWindow && (
       <footer className="filing-footer">
-        <a href="https://imlaomi.cn/">日历表官网</a>
+        <a href="https://imlaomi.cn/">咪记官网</a>
         <span> · </span>
         <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
           沪ICP备2026050808号-1

@@ -1,10 +1,12 @@
-# My Life · 日历与日记助手
+# 咪记 · 个人记录
 
 [![CI](https://github.com/cdew359/my-life-calendar/actions/workflows/ci.yml/badge.svg)](https://github.com/cdew359/my-life-calendar/actions/workflows/ci.yml)
 
-把计划排进日历，把经历写进日记，再从历史记录中找回线索。一个包含 **Spring Cloud Java 后端、React 网页和 Electron Windows 客户端**的个人全栈项目。
+记下安排，也记下生活。把计划排进日历，把经历写进日记，再从历史记录中找回线索。一个包含 **Spring Cloud Java 后端、React 网页和 Electron Windows 客户端**的个人记录项目。
 
 从日常记录需求出发，逐步实现多端同步、目标倒推时间线、日记全文搜索，以及基于 Spring AI 的计划草稿与日记问答。项目规模较小，重点是业务规则、数据一致性和持续迭代。
+
+项目原名“日历表”，从 0.6.3 起更名为“咪记”。现有账号、同步协议与客户端数据目录保持兼容。0.7.0 新增独立个人记账服务，网页和 Windows 客户端共用个人账本；后续仍可扩展其他个人记录能力。
 
 [功能与截图](#功能与截图) · [系统架构](#系统架构) · [本地运行](#本地运行) · [验证](#验证) · [设计文档](#设计文档)
 
@@ -14,17 +16,25 @@
 
 ## 功能与截图
 
-| 功能 | 业务行为 |
-| --- | --- |
-| 日历与计划 | 月历、农历、节气、放假调休；工作/生活分类、完成状态、习惯打卡 |
+| 功能           | 业务行为                                                                         |
+| -------------- | -------------------------------------------------------------------------------- |
+| 日历与计划     | 月历、农历、节气、放假调休；工作/生活分类、完成状态、习惯打卡                    |
 | 目标倒推时间线 | 先设置最终目标与完成时间，再按步骤耗时向前倒推；支持跨天，只将最终目标发布为计划 |
-| 日记与搜索 | 按日编辑；关键词与日期范围检索；版本校验避免直接覆盖另一设备的改动 |
-| 生日与提醒 | 公历、农历、闰月生日；前晚及当天提醒；客户端运行时使用通知 |
-| 多端与分享 | 网页/Electron 本地保存、主动同步；账号隔离、删除墓碑、指定账号分享 |
-| AI 计划草稿 | 自然语言生成可编辑草稿；确认后保存，不直接执行模型输出 |
-| 日记 RAG | ES 召回片段，MySQL 回查版本，生成带来源编号的答案，可打开日记原文 |
+| 日记与搜索     | 按日编辑；关键词与日期范围检索；版本校验避免直接覆盖另一设备的改动               |
+| 生日与提醒     | 公历、农历、闰月生日；前晚及当天提醒；客户端运行时使用通知                       |
+| 多端与分享     | 网页/Electron 本地保存、主动同步；账号隔离、删除墓碑、指定账号分享               |
+| AI 计划草稿    | 自然语言生成可编辑草稿；确认后保存，不直接执行模型输出                           |
+| 日记 RAG       | ES 召回片段，MySQL 回查版本，生成带来源编号的答案，可打开日记原文                |
+| 个人记账       | 独立服务与个人账本；精确金额、幂等新增、版本编辑、软删除、月度统计与所选日期收支 |
 
 以下截图使用虚构样例；AI 图来自模拟响应，不代表真实模型或线上服务已经启用。
+
+<details>
+<summary>个人记账：整月概览与收支流水</summary>
+
+![个人账本与整月支出分布，使用虚构数据](docs/images/bookkeeping.png)
+
+</details>
 
 <details open>
 <summary>目标倒推时间线</summary>
@@ -49,15 +59,15 @@
 
 ## 技术栈
 
-| 层次 | 选型 |
-| --- | --- |
-| Java 后端 | Java 17、Spring Boot 4.0.9、Spring Cloud 2025.1.4、Spring Cloud Alibaba 2025.1.0.0 |
-| 服务治理 | Nacos 注册与配置、OpenFeign、LoadBalancer；Nginx 入口，Gateway 可选 |
-| 数据访问 | MyBatis Starter 4.0.1、MySQL 8.4、Redis 7.4 |
-| 检索与 AI | Elasticsearch 8.x、Spring AI 2.0.2、远程 DeepSeek |
-| 网页与桌面 | React 19、TypeScript、Vite 6、Electron |
-| 兼容后端 | Node.js、Hono；保留原有部署入口，与 Java 共享业务协议 |
-| 交付与验证 | Maven 多模块、npm、Docker Compose、JUnit、Node Test Runner、GitHub Actions 配置 |
+| 层次       | 选型                                                                               |
+| ---------- | ---------------------------------------------------------------------------------- |
+| Java 后端  | Java 17、Spring Boot 4.0.9、Spring Cloud 2025.1.4、Spring Cloud Alibaba 2025.1.0.0 |
+| 服务治理   | Nacos 注册与配置、OpenFeign、LoadBalancer；Nginx 入口，Gateway 可选                |
+| 数据访问   | MyBatis Starter 4.0.1、MySQL 8.4、Redis 7.4                                        |
+| 检索与 AI  | Elasticsearch 8.x、Spring AI 2.0.2、远程 DeepSeek                                  |
+| 网页与桌面 | React 19、TypeScript、Vite 6、Electron                                             |
+| 兼容后端   | Node.js、Hono；保留原有部署入口，与 Java 共享业务协议                              |
+| 交付与验证 | Maven 多模块、npm、Docker Compose、JUnit、Node Test Runner、GitHub Actions 配置    |
 
 ## 系统架构
 
@@ -72,6 +82,8 @@ flowchart TD
   Nginx --> User
   Nginx --> Calendar
   Nginx --> Diary
+  Nginx --> Bookkeeping[bookkeeping-service]
+  Gateway --> Bookkeeping
   Gateway --> User[user-service]
   Gateway --> Calendar[calendar-service]
   Gateway --> Diary[diary-service]
@@ -79,6 +91,9 @@ flowchart TD
   Nacos -.-> User
   Nacos -.-> Calendar
   Nacos -.-> Diary
+  Nacos -.-> Bookkeeping
+  Bookkeeping -->|Feign 校验账号| User
+  Bookkeeping --> BookDB[(同一 MySQL 实例 / 独立 miji_bookkeeping schema)]
   User --> Redis[(Redis)]
   User --> DB[(MySQL)]
   Calendar --> DB
@@ -98,6 +113,8 @@ Java 服务采用 `controller → service → dao`；请求与响应用业务 DT
 
 2026-11-24 正式环境切换为 Nginx 直接转发三个 Java 业务服务，停止常驻 Node 与 Java Gateway；Nacos 继续提供注册配置和内部 Feign 寻址。迁移时统一登录签名密钥，并可通过旧密钥校验兼容尚未过期的 Cloud 会话。部署示例和边界见 [Nginx Cloud 部署](docs/nginx-cloud-deployment.md)。
 
+2026-11-29 增量部署第四个业务服务 bookkeeping-service，复用现有 MySQL 实例中的独立 schema 与受限数据库账号。记账在线直接保存，两端重新查询可见，不经过日历快照同步。服务可单独退出并保留记账数据，正式入口继续保留原有压力保护。
+
 Node 入口与 Java 服务是兼容演进关系，共享模式使用同一个 MySQL 与 ES 索引。保留 Node 桥接模式时，不同登录密钥之间通过专用短期内部签名调用 AI，不放宽原登录校验。项目没有消息队列、分布式事务框架或多实例容量验证。
 
 ## 核心设计与取舍
@@ -105,6 +122,8 @@ Node 入口与 Java 服务是兼容演进关系，共享模式使用同一个 My
 **多端同步与兼容。** 日历保留每账号 JSON 快照，更新时在数据库事务锁内合并；条目冲突按更新时间处理，删除保留墓碑，习惯打卡取并集。旧客户端缺少新字段时有兼容保护。这便于渐进迁移，但当前全量快照与共享锁不适合直接扩展为高并发同步系统。
 
 **日记与搜索最终一致。** 正文和 outbox 同事务提交；索引失败不回滚已经保存的日记。工作线程使用独立事务和 `FOR UPDATE SKIP LOCKED` 认领任务，失败退避重试。ES 用于召回，MySQL 是正文和版本的权威来源。
+
+**记账的一致性。** 每个用户唯一账本，金额以整数分存储，聚合用 BigDecimal。新增由账本内请求唯一约束与原始输入指纹防重；修改校验版本，删除保留身份以免旧请求复活记录。整月统计直接在数据库一致性快照上聚合，不使用当前分页、ES 或缓存近似金额。
 
 **有界线程池。** 手动创建两个工作线程的 `ThreadPoolExecutor`，交给 Spring 管理生命周期；有界队列、Semaphore 批次上限、拒绝处理和停机等待控制任务积压。持久化待办在数据库，不依赖内存队列保证可靠性。
 

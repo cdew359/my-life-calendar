@@ -1,0 +1,33 @@
+# Compose with compose.yml and any deployment-specific routing/data overlays.
+# Prepare host log folders and the generated Nacos XML before starting.
+services:
+  user-service:
+    environment:
+      LOGGING_CONFIG: file:/opt/miji-logging/logback-spring.xml
+      LOG_DIR: /var/log/miji
+    volumes:
+      - ./logging/logback-spring.xml:/opt/miji-logging/logback-spring.xml:ro
+      - /opt/my-life/calendar-logs/user-service:/var/log/miji
+      - /opt/my-life/calendar-logs/user-service/nacos-client:/tmp/logs/nacos
+  calendar-service:
+    environment:
+      LOGGING_CONFIG: file:/opt/miji-logging/logback-spring.xml
+      LOG_DIR: /var/log/miji
+    volumes:
+      - ./logging/logback-spring.xml:/opt/miji-logging/logback-spring.xml:ro
+      - /opt/my-life/calendar-logs/calendar-service:/var/log/miji
+      - /opt/my-life/calendar-logs/calendar-service/nacos-client:/tmp/logs/nacos
+  diary-service:
+    environment:
+      LOGGING_CONFIG: file:/opt/miji-logging/logback-spring.xml
+      LOG_DIR: /var/log/miji
+    volumes:
+      - ./logging/logback-spring.xml:/opt/miji-logging/logback-spring.xml:ro
+      - /opt/my-life/calendar-logs/diary-service:/var/log/miji
+      - /opt/my-life/calendar-logs/diary-service/nacos-client:/tmp/logs/nacos
+  nacos:
+    environment:
+      SERVER_TOMCAT_ACCESSLOG_MAX_DAYS: "7"
+    volumes:
+      - ./logging/nacos-logback.xml:/home/nacos/conf/nacos-logback.xml:ro
+      - /opt/my-life/calendar-logs/nacos:/home/nacos/logs
