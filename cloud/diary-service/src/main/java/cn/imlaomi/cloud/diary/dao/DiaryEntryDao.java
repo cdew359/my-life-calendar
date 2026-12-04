@@ -18,4 +18,10 @@ public interface DiaryEntryDao {
     );
     /** 更新经过业务校验的日记记录。 */
     int update(@Param("account") String account, @Param("entry") DiaryEntryEntity entry);
+
+    /** 按账号统计未删除且已保存的有效正文，正则由后端固定提供并通过参数绑定。 */
+    long countValid(
+        @Param("account") String account,
+        @Param("nonBlankPattern") String nonBlankPattern
+    );
 }

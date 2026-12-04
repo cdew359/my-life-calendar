@@ -34,4 +34,9 @@
     title=#{entry.title},content=#{entry.content},revision=#{entry.revision},updated_at=#{entry.updatedAt},deleted=#{entry.deleted} WHERE
     account_id=#{account} AND diary_date=#{entry.date}
   </update>
+  <select id="countValid" resultType="long" useCache="false">
+    SELECT COUNT(*) FROM cloud_diary_entries
+    WHERE account_id=#{account} AND deleted=FALSE AND revision &gt; 0
+    AND REGEXP_LIKE(content,#{nonBlankPattern})
+  </select>
 </mapper>

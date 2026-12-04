@@ -19,6 +19,7 @@ backups/
 *.log
 *.sql
 !**/src/main/resources/schema.sql
+!/cloud/growth-service/src/test/resources/achievement-test-schema.sql
 *.dump
 *.sqlite
 *.sqlite3

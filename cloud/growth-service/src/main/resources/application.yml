@@ -1,0 +1,47 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${PORT:8805}
+  tomcat:
+    threads: { max: 8, min-spare: 1 }
+spring:
+  application:
+    name: growth-service
+  cloud:
+    nacos:
+      server-addr: ${NACOS_SERVER_ADDR:localhost:8848}
+      username: ${NACOS_USERNAME:nacos}
+      password: ${NACOS_PASSWORD:}
+      discovery:
+        enabled: ${GROWTH_DISCOVERY_ENABLED:false}
+        namespace: ${NACOS_NAMESPACE:public}
+        group: CALENDAR
+    openfeign:
+      client:
+        default-to-properties: false
+    loadbalancer:
+      retry:
+        enabled: false
+  datasource:
+    url: ${GROWTH_MYSQL_URL}
+    username: ${GROWTH_MYSQL_USER}
+    password: ${GROWTH_MYSQL_PASSWORD}
+    hikari:
+      maximum-pool-size: 2
+      minimum-idle: 0
+      connection-timeout: 5000
+  sql:
+    init:
+      mode: never
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    local-cache-scope: STATEMENT
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

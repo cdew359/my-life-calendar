@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: growth-service-test
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+    openfeign:
+      client:
+        default-to-properties: false
+    loadbalancer:
+      retry:
+        enabled: false
+  datasource:
+    url: jdbc:h2:mem:growth-definitions;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    hikari:
+      maximum-pool-size: 2
+      minimum-idle: 0
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:/achievement-test-schema.sql
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    local-cache-scope: STATEMENT

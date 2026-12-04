@@ -29,6 +29,7 @@
     <module>calendar-service</module>
     <module>diary-service</module>
     <module>bookkeeping-service</module>
+    <module>growth-service</module>
   </modules>
   <dependencyManagement>
     <dependencies>

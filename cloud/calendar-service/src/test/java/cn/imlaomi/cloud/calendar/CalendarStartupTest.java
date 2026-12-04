@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = { "spring.config.location=classpath:/calendar-test.yml" }
+    properties = { "spring.config.location=classpath:/calendar-test.yml", "GROWTH_BRIDGE_SECRET=" }
 )
 class CalendarStartupTest {
 
@@ -26,6 +26,21 @@ class CalendarStartupTest {
 
     @Autowired
     JdbcTemplate db;
+
+    /** 未配置成长密钥时保留旧日历启动能力，但不开放免鉴权统计。 */
+    @Test
+    void growthProgressRequiresDedicatedSecret() throws Exception {
+        var response = HttpClient.newHttpClient().send(
+            HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + port + "/internal/growth/calendar-progress")
+            )
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString()
+        );
+        assertThat(response.statusCode()).isEqualTo(503);
+    }
 
     /** 验证完整 Boot 4 上下文、AI 关闭时无密钥启动、内部签名和真实 MyBatis 审计 SQL。 */
     @Test
