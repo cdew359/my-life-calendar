@@ -20,6 +20,8 @@ backups/
 *.sql
 !**/src/main/resources/schema.sql
 !/cloud/growth-service/src/test/resources/achievement-test-schema.sql
+!/cloud/growth-service/src/test/resources/wallet-test-schema.sql
+!/cloud/growth-service/src/test/resources/wallet-mysql-test-schema.sql
 *.dump
 *.sqlite
 *.sqlite3

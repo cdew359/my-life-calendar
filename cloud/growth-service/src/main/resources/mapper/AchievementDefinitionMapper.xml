@@ -18,4 +18,15 @@
     code,name,description,metric_type,target_value,level,enabled,version,created_at,updated_at
     FROM growth_achievement_definition WHERE enabled=TRUE ORDER BY code
   </select>
+  <select
+    id="findForUpdate"
+    resultType="cn.imlaomi.cloud.growth.entity.AchievementDefinitionEntity"
+    useCache="false"
+    flushCache="true"
+  >
+    SELECT
+    code,name,description,metric_type,target_value,level,enabled,version,created_at,updated_at
+    FROM growth_achievement_definition WHERE code=#{code}
+    FOR UPDATE
+  </select>
 </mapper>

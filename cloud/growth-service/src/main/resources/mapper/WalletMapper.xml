@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.growth.dao.WalletDao">
+  <insert id="insertMissing">
+    INSERT INTO growth_wallet (account_id,balance,version,created_at,updated_at)
+    VALUES (#{accountId},0,0,#{now},#{now})
+    ON DUPLICATE KEY UPDATE account_id=account_id
+  </insert>
+  <select id="find" resultType="cn.imlaomi.cloud.growth.entity.WalletEntity" useCache="false">
+    SELECT account_id,balance,version,created_at,updated_at
+    FROM growth_wallet WHERE account_id=#{accountId}
+  </select>
+  <select
+    id="findForUpdate"
+    resultType="cn.imlaomi.cloud.growth.entity.WalletEntity"
+    useCache="false"
+    flushCache="true"
+  >
+    SELECT account_id,balance,version,created_at,updated_at
+    FROM growth_wallet WHERE account_id=#{accountId} FOR UPDATE
+  </select>
+  <update id="updateBalance">
+    UPDATE growth_wallet
+    SET balance=#{newBalance},version=version+1,updated_at=#{now}
+    WHERE account_id=#{accountId} AND version=#{expectedVersion}
+    AND version &lt; 9223372036854775807
+  </update>
+</mapper>

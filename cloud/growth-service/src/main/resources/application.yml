@@ -3,6 +3,9 @@ server:
   port: ${PORT:8805}
   tomcat:
     threads: { max: 8, min-spare: 1 }
+cloud:
+  token-secret: ${TOKEN_SECRET}
+  internal-key: ${INTERNAL_KEY}
 spring:
   application:
     name: growth-service

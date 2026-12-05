@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.growth.dao.CoinTransactionDao">
+  <insert id="insert">
+    INSERT INTO growth_coin_transaction
+    (id,account_id,wallet_version,source_type,source_reference,delta,balance_after,created_at)
+    VALUES
+    (#{id},#{accountId},#{walletVersion},#{sourceType},#{sourceReference},#{delta},#{balanceAfter},#{createdAt})
+  </insert>
+  <select
+    id="findBySourceForUpdate"
+    resultType="cn.imlaomi.cloud.growth.entity.CoinTransactionEntity"
+    useCache="false"
+    flushCache="true"
+  >
+    SELECT id,account_id,wallet_version,source_type,source_reference,delta,balance_after,created_at
+    FROM growth_coin_transaction
+    WHERE account_id=#{accountId} AND source_type=#{sourceType} AND
+    source_reference=#{sourceReference}
+    FOR UPDATE
+  </select>
+</mapper>

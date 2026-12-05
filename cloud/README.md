@@ -4,16 +4,16 @@ Java 业务实现，保留网页、Electron 和 Node 兼容入口的同步协议
 
 ## 模块与职责
 
-| 模块                | 职责                                        | 内部端口           |
-| ------------------- | ------------------------------------------- | ------------------ |
-| gateway             | 显式公开 API 路由、服务发现与转发           | 8789               |
-| user-service        | 账号、bcrypt、令牌、昵称、Redis 登录限流    | 8801               |
-| calendar-service    | 快照合并、分享、计划草稿、日记 RAG、AI 治理 | 8802               |
-| diary-service       | 日记版本、事务 outbox、有界线程池、ES 检索  | 8803               |
-| bookkeeping-service | 独立个人账本、收支、版本与幂等、月度统计    | 8804               |
-| growth-service      | 成就配置与内部可信进度编排（开发中，未部署） | 8805               |
-| common              | 跨服务协议、令牌、鉴权、异常与输入上限      | 无独立进程         |
-| Nacos               | 注册与配置，Docker 容器，非 Maven 模块      | 8848 / 9848 / 8080 |
+| 模块                | 职责                                           | 内部端口           |
+| ------------------- | ---------------------------------------------- | ------------------ |
+| gateway             | 显式公开 API 路由、服务发现与转发              | 8789               |
+| user-service        | 账号、bcrypt、令牌、昵称、Redis 登录限流       | 8801               |
+| calendar-service    | 快照合并、分享、计划草稿、日记 RAG、AI 治理    | 8802               |
+| diary-service       | 日记版本、事务 outbox、有界线程池、ES 检索     | 8803               |
+| bookkeeping-service | 独立个人账本、收支、版本与幂等、月度统计       | 8804               |
+| growth-service      | 成就查询、内部解锁及钱包事务（开发中，未部署） | 8805               |
+| common              | 跨服务协议、令牌、鉴权、异常与输入上限         | 无独立进程         |
+| Nacos               | 注册与配置，Docker 容器，非 Maven 模块         | 8848 / 9848 / 8080 |
 
 `registry/` 是历史 Eureka 源码，不在当前构建与运行模块中。业务服务采用 [Controller → Service → DAO](../docs/java-project-structure.md)，Mapper XML 随 JAR 打包。
 
@@ -29,7 +29,7 @@ mvn -f cloud/pom.xml clean verify
 
 得到六个可执行 JAR（包括可选 Gateway、记账服务及开发中的成长服务），common 为普通依赖。测试覆盖真实 MyBatis XML/H2、事务、同步协议和模拟服务，无需个人服务器、Nacos 或模型密钥。同步对照用例由 TypeScript 生成，包含旧端字段、跨天时间线和生日规则。
 
-成长服务尚未上线，也没有公开成就或奖励接口。当前可读取配置并通过 Feign 查询可信日历/日记进度；正常启动需准备独立表结构和 GROWTH_MYSQL_URL、GROWTH_MYSQL_USER、GROWTH_MYSQL_PASSWORD，远程统计另需三个服务配置一致的 GROWTH_BRIDGE_SECRET。GROWTH_DISCOVERY_ENABLED 默认 false，正式联调才显式启用 Nacos；本机测试使用临时 HTTP 提供方与 SimpleDiscoveryClient，不代表真实 Nacos 或 MySQL 方言验收通过。详见 [成就规格](../spec/SPEC-achievements.md)。
+成长服务尚未上线。已接入 GET /api/growth/achievements：在登录鉴权后返回当前启用规则、可信进度和本人历史解锁快照，查询不发奖、不初始化钱包；公共刷新和前端页面待后续步骤。内部解锁与钱包同库事务已完成隔离 MySQL 8.4 验证。正常启动需准备独立表结构和 GROWTH_MYSQL_URL、GROWTH_MYSQL_USER、GROWTH_MYSQL_PASSWORD；TOKEN_SECRET、INTERNAL_KEY 必填，须与现有登录及用户服务一致。可选 LEGACY_TOKEN_SECRET 仅用于兼容旧登录会话。用户存在性每次通过固定 user-service 内部接口确认，不存在返回 401，依赖故障返回 503；不转发客户端令牌，不跟随重定向。远程统计另需三个服务配置一致的 GROWTH_BRIDGE_SECRET。GROWTH_DISCOVERY_ENABLED 默认 false，正式联调才显式启用 Nacos；本机 HTTP 联调使用临时提供方与 SimpleDiscoveryClient，不代表真实 Nacos 已验收。详见 [成就规格](../spec/SPEC-achievements.md)。
 
 记账单独使用 `miji_bookkeeping` schema 和受限账号，不依赖 calendar-service、ES、Redis 或 Spring AI。规格见 [记账 V1](../spec/SPEC-bookkeeping.md)，启动、回退和容量验证见 [开发与发布说明](../docs/development.md#独立记账服务)。`deploy/compose.bookkeeping.yml` 使用显式 profile，只在单独启动时增加第四个业务 JVM；不会随现有部署自动启用。
 

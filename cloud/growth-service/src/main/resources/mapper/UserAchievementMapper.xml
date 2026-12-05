@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.growth.dao.UserAchievementDao">
+  <select
+    id="listByAccount"
+    resultType="cn.imlaomi.cloud.growth.entity.UserAchievementEntity"
+    useCache="false"
+  >
+    SELECT account_id,achievement_code,definition_version,name_snapshot,metric_type_snapshot,
+    target_value_snapshot,metric_value_snapshot,level_snapshot,reward_coins,reward_reference,unlocked_at
+    FROM growth_user_achievement WHERE account_id=#{accountId} ORDER BY achievement_code
+  </select>
+  <insert id="insert">
+    INSERT INTO growth_user_achievement
+    (account_id,achievement_code,definition_version,name_snapshot,metric_type_snapshot,
+    target_value_snapshot,metric_value_snapshot,level_snapshot,reward_coins,reward_reference,unlocked_at)
+    VALUES
+    (#{accountId},#{achievementCode},#{definitionVersion},#{nameSnapshot},#{metricTypeSnapshot},
+    #{targetValueSnapshot},#{metricValueSnapshot},#{levelSnapshot},#{rewardCoins},#{rewardReference},#{unlockedAt})
+  </insert>
+  <select
+    id="findForUpdate"
+    resultType="cn.imlaomi.cloud.growth.entity.UserAchievementEntity"
+    useCache="false"
+    flushCache="true"
+  >
+    SELECT account_id,achievement_code,definition_version,name_snapshot,metric_type_snapshot,
+    target_value_snapshot,metric_value_snapshot,level_snapshot,reward_coins,reward_reference,unlocked_at
+    FROM growth_user_achievement
+    WHERE account_id=#{accountId} AND achievement_code=#{achievementCode}
+    FOR UPDATE
+  </select>
+</mapper>

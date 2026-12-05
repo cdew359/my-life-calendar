@@ -1,3 +1,6 @@
+cloud:
+  token-secret: test-only-growth-login-key-at-least-32-characters
+  internal-key: test-only-growth-user-internal-key
 spring:
   application:
     name: growth-service-test

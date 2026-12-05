@@ -32,7 +32,10 @@ public class GrowthProgressService {
         this.tokens = tokens;
     }
 
-    /** 不允许在数据库事务内进行网络查询；账号必须由后续公共入口完成登录验证。 */
+    /**
+     * 不允许在数据库事务内进行网络查询；账号须由调用方从已验证的登录上下文取得。
+     * 查达成成就需要的数据
+     */
     @Transactional(propagation = Propagation.NEVER)
     public AchievementProgress retrieve(String account) {
         if (account == null || !account.matches("[A-Za-z0-9_-]{1,48}")) throw new ApiException(

@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: growth-wallet-mysql-it
+  main:
+    banner-mode: "off"
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+    service-registry:
+      auto-registration:
+        enabled: false
+  datasource:
+    url: ${GROWTH_MYSQL_TEST_URL}
+    username: ${GROWTH_MYSQL_TEST_USER}
+    password: ${GROWTH_MYSQL_TEST_PASSWORD}
+    hikari:
+      maximum-pool-size: 2
+      minimum-idle: 0
+      connection-timeout: 5000
+      transaction-isolation: TRANSACTION_REPEATABLE_READ
+      connection-init-sql: SET SESSION innodb_lock_wait_timeout=5
+  sql:
+    init:
+      mode: never
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    local-cache-scope: STATEMENT
+logging:
+  level:
+    root: WARN
