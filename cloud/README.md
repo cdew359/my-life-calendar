@@ -29,7 +29,23 @@ mvn -f cloud/pom.xml clean verify
 
 得到六个可执行 JAR（包括可选 Gateway、记账服务及开发中的成长服务），common 为普通依赖。测试覆盖真实 MyBatis XML/H2、事务、同步协议和模拟服务，无需个人服务器、Nacos 或模型密钥。同步对照用例由 TypeScript 生成，包含旧端字段、跨天时间线和生日规则。
 
-成长服务尚未上线。已接入 GET /api/growth/achievements：在登录鉴权后返回当前启用规则、可信进度和本人历史解锁快照，查询不发奖、不初始化钱包；公共刷新和前端页面待后续步骤。内部解锁与钱包同库事务已完成隔离 MySQL 8.4 验证。正常启动需准备独立表结构和 GROWTH_MYSQL_URL、GROWTH_MYSQL_USER、GROWTH_MYSQL_PASSWORD；TOKEN_SECRET、INTERNAL_KEY 必填，须与现有登录及用户服务一致。可选 LEGACY_TOKEN_SECRET 仅用于兼容旧登录会话。用户存在性每次通过固定 user-service 内部接口确认，不存在返回 401，依赖故障返回 503；不转发客户端令牌，不跟随重定向。远程统计另需三个服务配置一致的 GROWTH_BRIDGE_SECRET。GROWTH_DISCOVERY_ENABLED 默认 false，正式联调才显式启用 Nacos；本机 HTTP 联调使用临时提供方与 SimpleDiscoveryClient，不代表真实 Nacos 已验收。详见 [成就规格](../spec/SPEC-achievements.md)。
+成长服务尚未上线。已接入 GET /api/growth/achievements 和 POST /api/growth/achievements/refresh：前者只读，后者核对可信进度并发放尚未领取的成就奖励。前端页面待后续步骤。内部解锁与钱包同库事务已完成隔离 MySQL 8.4 验证，刷新冷却已通过隔离 Redis 7.4 双客户端并发验证。正常启动需准备独立表结构和 GROWTH_MYSQL_URL、GROWTH_MYSQL_USER、GROWTH_MYSQL_PASSWORD；TOKEN_SECRET、INTERNAL_KEY 必填，须与现有登录及用户服务一致。可选 LEGACY_TOKEN_SECRET 仅用于兼容旧登录会话。用户存在性每次通过固定 user-service 内部接口确认，不存在返回 401，依赖故障返回 503；不转发客户端令牌，不跟随重定向。远程统计另需三个服务配置一致的 GROWTH_BRIDGE_SECRET。刷新还需要 REDIS_HOST、REDIS_PORT、REDIS_PASSWORD 指向已有 Redis；连接与读取超时均为两秒，Redis 故障返回 503，GET 不调用刷新限流。GROWTH_DISCOVERY_ENABLED 默认 false，正式联调才显式启用 Nacos；本机 HTTP 联调使用临时提供方与 SimpleDiscoveryClient，不代表真实 Nacos 已验收。详见 [成就规格](../spec/SPEC-achievements.md)。
+
+发行池的数据层已补齐三个实体、DAO/XML 与手动数据库/基础表/增量/首发初始化脚本，尚未接发行或领取业务 Service。入口说明见 [手动数据库与 DAO 指引](growth-service/src/main/resources/db/manual/README.md)。新脚本不在启动时执行，实际迁移只在本机临时 MySQL 验收；生产表未创建。已有 MySQL 运行器增加 GROWTH_MYSQL_IT_SUITE=coin-pool 选择新数据层套件，默认 wallet 行为保持不变。
+
+成就刷新调用示例（仅本地已配置的成长服务，令牌从现有登录流程取得）：
+
+```http
+POST /api/growth/achievements/refresh
+Authorization: Bearer <登录令牌>
+Content-Type: application/json
+
+{}
+```
+
+正文只能是 1KB 内的空对象，不传账号、进度或奖励。五秒内同账号只有一次可以开始刷新；429 响应的 Retry-After 指示剩余等待秒数。响应中 awardedCoins 和快照 rewardCoins 是十进制字符串，complete=false 时必须提示 pendingCodes 为待确认，不能把 HTTP 200 当作全部成功。后续显式刷新会核对历史，不重复发奖；Redis 仅保护频率，永久防重依靠 MySQL 事务和唯一约束。接口未接生产路由，也不会在启动时自动创建生产表。
+
+普通 Maven verify 使用隔离 H2 和合成远程/Redis 边界，不要求运行 Docker。显式运行 `node cloud/tests/growth-refresh-redis.mjs` 可创建本机随机端口的 Redis 7.4 临时容器，使用两套独立连接工厂验证 Lua 并发、账号隔离和 TTL；需配置 JAVA_HOME、MAVEN_HOME，可选 MAVEN_REPO_LOCAL、DOCKER_EXE，离线依赖使用 GROWTH_REDIS_IT_OFFLINE=1。运行器只允许本机 Docker，上下文可由 GROWTH_REDIS_DOCKER_CONTEXT 指定；结束按本次标签清理容器和卷，不连接个人服务器，不清空已有 Redis。
 
 记账单独使用 `miji_bookkeeping` schema 和受限账号，不依赖 calendar-service、ES、Redis 或 Spring AI。规格见 [记账 V1](../spec/SPEC-bookkeeping.md)，启动、回退和容量验证见 [开发与发布说明](../docs/development.md#独立记账服务)。`deploy/compose.bookkeeping.yml` 使用显式 profile，只在单独启动时增加第四个业务 JVM；不会随现有部署自动启用。
 

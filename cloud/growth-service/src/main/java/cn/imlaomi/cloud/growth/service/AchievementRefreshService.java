@@ -33,7 +33,7 @@ public class AchievementRefreshService {
         this.unlocks = unlocks;
     }
 
-    /** 账号由后续登录入口取得；进度只从可信提供方获取，失败后不自动重试任何发奖。 */
+    /** 账号由调用方从已验证的登录上下文取得；进度只从可信提供方获取，失败后不自动重试发奖。 */
     @Transactional(propagation = Propagation.NEVER)
     public AchievementRefreshResult refresh(String account) {
         if (account == null || !account.matches("[A-Za-z0-9_-]{1,48}")) throw new ApiException(

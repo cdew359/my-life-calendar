@@ -1,30 +1,27 @@
 package cn.imlaomi.cloud.growth.entity;
 
-/**
- * 已成功解锁的用户成就，对应 growth_user_achievement；快照保留解锁当时的规则。
- *
- * @param accountId 服务端鉴权取得的账号，与 achievementCode 组成联合主键
- * @param achievementCode 成就定义编码，同一账号同一成就仅有一条记录
- * @param definitionVersion 解锁时的配置版本
- * @param nameSnapshot 解锁时的成就名称
- * @param metricTypeSnapshot 解锁时的统计类型
- * @param targetValueSnapshot 解锁时的达标门槛
- * @param metricValueSnapshot 本次可信统计的实际数量
- * @param levelSnapshot 解锁时的等级
- * @param rewardCoins 实际奖励枚数，SMALL 为 1、LARGE 为 2
- * @param rewardReference 稳定奖励来源键，例如 achievement:first_plan，后续供钱包流水防重
- * @param unlockedAt 解锁时间，Unix 毫秒时间戳
- */
+/** 已成功解锁的用户成就，对应 growth_user_achievement；快照保留解锁当时的规则。 */
 public record UserAchievementEntity(
+    /** 服务端鉴权取得的账号，与成就编码组成联合主键，隔离不同用户的解锁记录。 */
     String accountId,
+    /** 成就定义编码，同一账号同一成就仅有一条解锁记录。 */
     String achievementCode,
+    /** 解锁时采用的成就配置版本，后续修改配置不会改变此历史值。 */
     long definitionVersion,
+    /** 解锁时的成就名称快照。 */
     String nameSnapshot,
+    /** 解锁时的可信统计类型快照。 */
     AchievementMetric metricTypeSnapshot,
+    /** 解锁时的达标数量门槛快照。 */
     long targetValueSnapshot,
+    /** 本次用于判断达标的可信统计实际数量。 */
     long metricValueSnapshot,
+    /** 解锁时的成就等级快照，决定本次奖励金额。 */
     AchievementLevel levelSnapshot,
+    /** 实际奖励的白白币枚数，SMALL 为 1，LARGE 为 2。 */
     long rewardCoins,
+    /** 稳定奖励来源键，例如 achievement:first_plan，用于关联钱包流水并防止重复发奖。 */
     String rewardReference,
+    /** 成就解锁时间，Unix 毫秒时间戳。 */
     long unlockedAt
 ) {}

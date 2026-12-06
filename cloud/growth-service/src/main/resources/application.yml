@@ -7,6 +7,15 @@ cloud:
   token-secret: ${TOKEN_SECRET}
   internal-key: ${INTERNAL_KEY}
 spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      connect-timeout: 2s
+      timeout: 2s
+      repositories:
+        enabled: false
   application:
     name: growth-service
   cloud:

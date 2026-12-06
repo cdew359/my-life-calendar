@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.growth.dao.CoinRequestDao">
+  <sql id="columns">
+    account_id,request_id,operation,fingerprint,status,transaction_id,amount,balance_after,wallet_version,completed_at
+  </sql>
+  <select id="find" resultType="cn.imlaomi.cloud.growth.entity.CoinRequestEntity" useCache="false">
+    SELECT
+    <include refid="columns" />
+    FROM growth_coin_request WHERE account_id=#{accountId} AND request_id=#{requestId}
+  </select>
+  <select
+    id="findForUpdate"
+    resultType="cn.imlaomi.cloud.growth.entity.CoinRequestEntity"
+    useCache="false"
+    flushCache="true"
+  >
+    SELECT
+    <include refid="columns" />
+    FROM growth_coin_request WHERE account_id=#{accountId} AND request_id=#{requestId} FOR UPDATE
+  </select>
+  <insert id="insert">
+    INSERT INTO
+    growth_coin_request (account_id,request_id,operation,fingerprint,status,transaction_id,amount,balance_after,wallet_version,completed_at)
+    VALUES (#{accountId},#{requestId},#{operation},#{fingerprint},#{status},#{transactionId},#{amount},#{balanceAfter},#{walletVersion},#{completedAt})
+  </insert>
+</mapper>

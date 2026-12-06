@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.growth.dao.CoinIssueDao">
+  <insert id="insert">
+    INSERT INTO
+    growth_coin_issue (pool_id,issue_date,amount,issued_at) VALUES (#{poolId},#{issueDate},#{amount},#{issuedAt})
+  </insert>
+  <select
+    id="findByDate"
+    resultType="cn.imlaomi.cloud.growth.entity.CoinIssueEntity"
+    useCache="false"
+  >
+    SELECT pool_id,issue_date,amount,issued_at FROM growth_coin_issue WHERE pool_id='daily' AND
+    issue_date=#{issueDate}
+  </select>
+  <select
+    id="listBetween"
+    resultType="cn.imlaomi.cloud.growth.entity.CoinIssueEntity"
+    useCache="false"
+  >
+    SELECT pool_id,issue_date,amount,issued_at FROM growth_coin_issue WHERE pool_id='daily' AND
+    issue_date BETWEEN #{from} AND #{through} ORDER BY issue_date
+  </select>
+</mapper>

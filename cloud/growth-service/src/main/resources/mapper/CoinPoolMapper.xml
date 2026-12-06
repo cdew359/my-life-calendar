@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.growth.dao.CoinPoolDao">
+  <sql id="columns">
+    pool_id,issuance_start_date,issued_through,total_issued,total_claimed,available,version,created_at,updated_at
+  </sql>
+  <insert id="insertInitial">
+    INSERT INTO
+    growth_coin_pool (pool_id,issuance_start_date,issued_through,total_issued,total_claimed,available,version,created_at,updated_at)
+    VALUES ('daily',#{startDate},NULL,0,0,0,0,#{now},#{now})
+  </insert>
+  <select id="find" resultType="cn.imlaomi.cloud.growth.entity.CoinPoolEntity" useCache="false">
+    SELECT
+    <include refid="columns" />
+    FROM growth_coin_pool WHERE pool_id='daily'
+  </select>
+  <select
+    id="findForUpdate"
+    resultType="cn.imlaomi.cloud.growth.entity.CoinPoolEntity"
+    useCache="false"
+    flushCache="true"
+  >
+    SELECT
+    <include refid="columns" />
+    FROM growth_coin_pool WHERE pool_id='daily' FOR UPDATE
+  </select>
+  <update
+    id="recordIssues"
+  ><![CDATA[
+    UPDATE growth_coin_pool
+    SET
+    issued_through=#{through},total_issued=total_issued+#{amount},available=available+#{amount},version=version+1,updated_at=#{now}
+    WHERE pool_id='daily' AND version=#{expectedVersion} AND version < 9223372036854775807
+      AND #{amount} BETWEEN 1 AND 31
+      AND total_issued <= 9223372036854775807-#{amount}
+      AND available <= 9223372036854775807-#{amount}
+      AND #{through} >= issuance_start_date
+      AND (issued_through IS NULL OR #{through} > issued_through)
+      AND TIMESTAMPDIFF(DAY,COALESCE(issued_through,issuance_start_date),#{through}) + CASE WHEN
+    issued_through IS NULL THEN 1 ELSE 0 END = #{amount}
+  ]]></update>
+  <update id="tryClaim">
+    UPDATE growth_coin_pool
+    SET available=available-1,total_claimed=total_claimed+1,version=version+1,updated_at=#{now}
+    WHERE pool_id='daily' AND version=#{expectedVersion} AND available &gt; 0
+      AND total_claimed &lt; total_issued AND total_claimed &lt; 9223372036854775807
+      AND version &lt; 9223372036854775807
+  </update>
+  <select id="currentTime" resultType="java.time.Instant" useCache="false" flushCache="true">
+    SELECT CURRENT_TIMESTAMP(3)
+  </select>
+</mapper>

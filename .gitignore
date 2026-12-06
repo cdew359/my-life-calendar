@@ -18,6 +18,11 @@ snapshots/
 backups/
 *.log
 *.sql
+!/cloud/growth-service/src/main/resources/db/manual/000_create_database.sql
+!/cloud/growth-service/src/main/resources/db/manual/001_growth_base.sql
+!/cloud/growth-service/src/main/resources/db/manual/002_coin_pool.sql
+!/cloud/growth-service/src/main/resources/db/manual/003_initialize_pool.sql
+!/cloud/growth-service/src/test/resources/coin-pool-test-schema.sql
 !**/src/main/resources/schema.sql
 !/cloud/growth-service/src/test/resources/achievement-test-schema.sql
 !/cloud/growth-service/src/test/resources/wallet-test-schema.sql

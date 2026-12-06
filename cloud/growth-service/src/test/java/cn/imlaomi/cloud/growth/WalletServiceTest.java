@@ -170,6 +170,14 @@ class WalletServiceTest {
             invalid.add(command(account, "first_plan", 1));
         invalid.add(command(null, "first_plan", 1));
         invalid.add(new WalletPostingCommand("alice", null, "achievement:first_plan", 1));
+        invalid.add(
+            new WalletPostingCommand(
+                "alice",
+                CoinSource.POOL_CLAIM,
+                "coin-claim:00000000-0000-0000-0000-000000000001",
+                1
+            )
+        );
         invalid.add(new WalletPostingCommand("alice", CoinSource.ACHIEVEMENT, null, 1));
         for (String reference : List.of(
             "achievement:",

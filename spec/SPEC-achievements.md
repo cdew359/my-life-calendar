@@ -1,10 +1,12 @@
 # 规格：可配置成就 — V1
 
-模块 ID：achievements。状态：用户已于 2026-12-01 确认，包括两张表的数据模型、永久解锁及不追回已发奖励；已完成服务骨架、实体、隔离测试表约束、配置读取与补缺、共享凭据、日历/日记内部进度接口、成长端 Feign、用户成就快照 DAO、配置锁定复核及单项解锁发奖事务。A8.4 已通过 MySQL 8.4.13 两独立应用上下文的成就并发与回滚验收；A8.5 已实现事务外刷新编排及部分完成/待确认结果，A9.1 接入公共登录鉴权，A9.2 接入只读成就列表；公共刷新和前端页面尚未实现，也未上线。
+模块 ID：achievements。状态：用户已于 2026-12-01 确认，包括两张表的数据模型、永久解锁及不追回已发奖励；已完成服务骨架、实体、隔离测试表约束、配置读取与补缺、共享凭据、日历/日记内部进度接口、成长端 Feign、用户成就快照 DAO、配置锁定复核及单项解锁发奖事务。A8.4 已通过 MySQL 8.4.13 两独立应用上下文的成就并发与回滚验收；A8.5 已实现事务外刷新编排及部分完成/待确认结果，A9.1/A9.2 接入公共登录鉴权和只读列表，A9.3 接入公共刷新及 Redis 冷却；前端页面与生产部署尚未完成。
 
-依据：[已确认的成长能力边界与产品规则](capability-map.md)。本规格把已确认规则落实为数据模型和可验证行为，按已确认计划分步实现，不直接创建线上表。奖励依赖 baibai-coin 已确认并实现的钱包、流水和幂等入账契约；A8.3 已接入本地单项事务，A8.4 已验收成就组合的真实 MySQL 行为，A8.5 已接刷新编排；公共查询已接入登录鉴权，下一步再接显式刷新及其请求限制。
+依据：[已确认的成长能力边界与产品规则](capability-map.md)。本规格把已确认规则落实为数据模型和可验证行为，按已确认计划实施，不直接创建线上表。奖励依赖 baibai-coin 已确认并实现的钱包、流水和幂等入账契约；A8.3/A8.4 已实现并验收单项同库发奖，A8.5 已接刷新编排；公共查询、显式刷新、鉴权与频率限制已实现，后续再接页面和发布材料。
 
 ## 目标与范围
+
+A9.3 本地验收（2026-12-05）：成就 HTTP 测试由 10 项扩展至 20 项；首次四枚、重复零枚、账号隔离、严格请求、限流和依赖失败、真实第二项写入失败后的部分提交及恢复均通过。common/growth-service 共 154 项普通回归与 Maven verify 通过。独立运行器在 Redis 7.4.12 上的 4 项 IT 通过，两独立连接工厂的 32 个同时请求只获得一次同账号刷新资格；验证账号大小写隔离、冷却不续期、过期恢复和异常键拒绝。普通 HTTP 测试替换 Redis 及远程提供方边界，DAO、业务和 JDBC 事务真实；Redis IT 实际执行生产 Lua。未改动底层 MySQL 发奖 SQL 或隔离策略，MySQL 单项并发验收沿用 A8.4；无生产部署或前端联调。
 
 - 使用数据库配置成就名称、说明、规则类型、门槛、等级和启用状态。同一规则类型下新增成就不需要新增 Java 判断分支、接口或重启服务。
 - 后端根据当前账号已经保存的可信数据核对进度，达标后永久解锁；同一账号同一成就只解锁并发奖一次。
@@ -89,6 +91,10 @@ DBX 新增“完成 100 个计划”时填写一个新 code、PLAN_COMPLETED_COU
 - A9.2 查询响应为 AchievementListResponse：progress 保留两个当前计数及各自观测时间；definitions 是当前启用规则，含 code、name、description、metricType、targetValue、level、由等级推导的 rewardCoins 及 version；unlocked 是当前账号全部历史快照，含 code、definitionVersion、name、metricType、targetValue、metricValue、level、rewardCoins、unlockedAt，不受停用过滤。两个列表分别按 code 排序且不暴露 accountId、内部 rewardReference 或数据库创建时间；页面按 code 关联，已解锁展示以历史快照为准，不能用当前规则改写旧奖励。达到门槛但 unlocked 中无该编码仅表示可供显式刷新评估，不代表奖励已经到账。
 - 查询账号仅取 ApiSecurity.ACCOUNT 请求属性；客户端 query/Header 不能覆盖账号、进度或奖励。AchievementQueryService.list 使用 NEVER，先取两个可信统计，再调用独立 AchievementReadService 的只读 REPEATABLE_READ 事务，在同一本地一致性快照中读规则和本人历史。网络统计及本地快照不构成跨服务全局快照；查询不锁钱包、不开写事务、不初始化钱包、不调用发奖，响应 Cache-Control: no-store。任一统计、配置或存储故障返回明确 503，不返回伪造零值、半份列表或缓存的旧响应；无效登录为 401。
 - POST /api/growth/achievements/refresh：重新核对达标情况并解锁发奖。请求不接受用户指定 accountId、完成数量、等级或奖励金额；账号由既有登录鉴权取得。客户端进入成就页或点击刷新时可调用，刷新接口需限制频率。
+- A9.3 刷新协议：Content-Type 为 application/json，正文必须是 1KB 内的空 JSON 对象 `{}`；未知字段、数组、null、多段 JSON 等返回 400，超过该上限返回 413，媒体类型错误返回 415。登录先于业务校验，账号只取登录请求属性；query/Header 中的账号或奖励不参与计算。格式错误不消耗冷却，不接受客户端指定评估数量、等级或金额。
+- 频率限制使用固定键 miji:growth:achievement-refresh:<account>，Redis Lua 原子 SET NX PX 5000 + PTTL，所有实例共享同一 Redis。五秒内同账号只有一次开始刷新；被拒绝请求不续期，429 响应含向上取整的 Retry-After 秒数及 no-store。网络或业务失败不提前删除冷却，Redis 故障、无效返回或无 TTL 异常键明确返回 503；不降级放行，不自动重发。不持有数据库事务访问 Redis。Redis 重启可能丢失短期冷却，不影响 MySQL 永久发奖防重，冷却也不等于全过程互斥锁。
+- 公共 AchievementRefreshResponse 显式包含 progress、evaluated、pendingCodes、awardedCoins（十进制字符串）、complete。evaluated 含 achievementCode、status（NOT_REACHED、ALREADY_UNLOCKED、UNLOCKED）和展示快照 achievement；未达标快照为 null，快照不含 accountId 或内部 rewardReference，rewardCoins 也使用十进制字符串。奖励合计只表示本次确认新增数，不是余额，不包含待确认项可能已经提交的金额。
+- 完整或部分评估均返回 200 和 Cache-Control: no-store；部分结果 complete=false，客户端必须保留并提示 pendingCodes，不能把 200 直接解释成全部成功。冷却后可以显式重试，重新读取配置及可信进度并复用已提交记录。配置或统计在评估前失败返回 503，不发奖；限流 429 不查询进度或发奖。请求本身不设永久请求 ID，防重按账号和稳定成就来源保证，不能改用新来源重发未知结果。
 - 前端不根据本机上传快照直接领奖；统计依赖超时/失败时返回明确的暂不可用状态，不用零值冒充进度，不基于不完整统计发奖。
 - 先完成有限超时的服务间读取，再开始解锁事务，不在持有数据库锁时等待远程统计。入账时检查定义仍启用且版本未变；版本变化时终止该次评估并重新核对，不能按旧门槛给新配置发奖。
 - A8.2 的 AchievementDefinitionService.lockForAward(code, expectedVersion) 使用 MANDATORY 加入已有可写事务，调用方须先锁钱包。DAO 按编码 FOR UPDATE 读取当前行（包含停用项），禁用缓存；编码或版本参数非法为 400，配置缺失、停用或版本不符为 409“成就配置已变化，请重新核对进度”，版本一致后仍执行既有严格配置校验。方法只返回锁定后的当前配置，不创建解锁记录或入账；定义锁随外层事务结束释放。DBX 编辑配置仍须递增 version。本复核用于新的解锁，已有解锁应复用历史结果，不因当前配置停用或修改而追回奖励。
