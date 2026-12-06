@@ -8,6 +8,8 @@ import org.apache.ibatis.annotations.Param;
 /** 已解锁成就的持久化，不提供修改或删除历史快照的方法。 */
 @Mapper
 public interface UserAchievementDao {
+    /** 只计本人已持久化解锁条数，包含后来停用的历史，不查询远程进度。 */
+    long countByAccount(@Param("accountId") String accountId);
     /** 普通只读查询本人全部解锁快照，停用成就仍保留，按编码稳定排序且不锁行。 */
     List<UserAchievementEntity> listByAccount(@Param("accountId") String accountId);
 

@@ -10,7 +10,7 @@ const context =
   (process.platform === "win32" ? "desktop-linux" : "default");
 const dockerExe = process.env.DOCKER_EXE ?? "docker";
 const suite = process.env.GROWTH_MYSQL_IT_SUITE ?? "wallet";
-if (!["wallet", "coin-pool"].includes(suite)) throw new Error("未知 MySQL 验收套件");
+if (!["wallet", "coin-pool", "coin-claim"].includes(suite)) throw new Error("未知 MySQL 验收套件");
 const image = "mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5";
 const runId = randomUUID();
 const container = "miji-growth-mysql-it-" + runId.slice(0, 8);
@@ -60,7 +60,11 @@ async function maven() {
     "-pl",
     "growth-service",
     "-am",
-    suite === "coin-pool" ? "-Dtest=CoinPoolMySqlIT" : "-Dtest=WalletMySqlIT",
+    suite === "coin-claim"
+      ? "-Dtest=CoinClaimMySqlIT"
+      : suite === "coin-pool"
+        ? "-Dtest=CoinPoolMySqlIT"
+        : "-Dtest=WalletMySqlIT",
     "-Dsurefire.failIfNoSpecifiedTests=false",
     "test",
   ];

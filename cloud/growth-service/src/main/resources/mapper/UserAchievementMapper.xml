@@ -2,6 +2,9 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
   "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.imlaomi.cloud.growth.dao.UserAchievementDao">
+  <select id="countByAccount" resultType="long" useCache="false">
+    SELECT COUNT(*) FROM growth_user_achievement WHERE account_id=#{accountId}
+  </select>
   <select
     id="listByAccount"
     resultType="cn.imlaomi.cloud.growth.entity.UserAchievementEntity"

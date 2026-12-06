@@ -2,6 +2,7 @@ package cn.imlaomi.cloud.growth.controller;
 
 import cn.imlaomi.cloud.common.dto.ApiErrorResponse;
 import cn.imlaomi.cloud.growth.exception.AchievementRefreshThrottled;
+import cn.imlaomi.cloud.growth.exception.CoinClaimThrottled;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.CacheControl;
@@ -14,6 +15,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice
 public class AchievementRefreshErrors {
+
+    /** 抢币流量受限返回等待时间，不与库存耗尽混淆。 */
+    @ExceptionHandler(CoinClaimThrottled.class)
+    public ResponseEntity<ApiErrorResponse> coinThrottled(CoinClaimThrottled failure) {
+        return ResponseEntity.status(429)
+            .header("Retry-After", Long.toString(failure.retryAfterSeconds()))
+            .cacheControl(CacheControl.noStore())
+            .body(new ApiErrorResponse(failure.getMessage()));
+    }
 
     /** 请求必须明确声明 JSON 类型，避免把媒体类型错误误报成服务故障。 */
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)

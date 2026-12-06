@@ -3,6 +3,12 @@ server:
   port: ${PORT:8805}
   tomcat:
     threads: { max: 8, min-spare: 1 }
+growth:
+  coin:
+    issuance-scheduler-enabled: ${GROWTH_COIN_ISSUANCE_SCHEDULER_ENABLED:false}
+    claim:
+      account-per-second: ${GROWTH_COIN_CLAIM_ACCOUNT_PER_SECOND:5}
+      global-per-second: ${GROWTH_COIN_CLAIM_GLOBAL_PER_SECOND:20}
 cloud:
   token-secret: ${TOKEN_SECRET}
   internal-key: ${INTERNAL_KEY}

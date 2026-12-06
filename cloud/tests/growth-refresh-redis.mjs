@@ -9,6 +9,8 @@ const context =
   process.env.GROWTH_REDIS_DOCKER_CONTEXT ??
   (process.platform === "win32" ? "desktop-linux" : "default");
 const executable = process.env.DOCKER_EXE ?? "docker";
+const suite = process.env.GROWTH_REDIS_IT_SUITE ?? "achievement-refresh";
+if (!["achievement-refresh", "coin-claim"].includes(suite)) throw new Error("未知 Redis 验收套件");
 const runId = randomUUID();
 const container = "miji-growth-redis-it-" + runId.slice(0, 8);
 const password = "test-only-" + randomBytes(24).toString("hex");
@@ -55,7 +57,7 @@ async function maven() {
     "-pl",
     "growth-service",
     "-am",
-    "-Dtest=AchievementRefreshRedisIT",
+    suite === "coin-claim" ? "-Dtest=CoinClaimRedisIT" : "-Dtest=AchievementRefreshRedisIT",
     "-Dsurefire.failIfNoSpecifiedTests=false",
     "test",
   ];

@@ -31,7 +31,29 @@ mvn -f cloud/pom.xml clean verify
 
 成长服务尚未上线。已接入 GET /api/growth/achievements 和 POST /api/growth/achievements/refresh：前者只读，后者核对可信进度并发放尚未领取的成就奖励。前端页面待后续步骤。内部解锁与钱包同库事务已完成隔离 MySQL 8.4 验证，刷新冷却已通过隔离 Redis 7.4 双客户端并发验证。正常启动需准备独立表结构和 GROWTH_MYSQL_URL、GROWTH_MYSQL_USER、GROWTH_MYSQL_PASSWORD；TOKEN_SECRET、INTERNAL_KEY 必填，须与现有登录及用户服务一致。可选 LEGACY_TOKEN_SECRET 仅用于兼容旧登录会话。用户存在性每次通过固定 user-service 内部接口确认，不存在返回 401，依赖故障返回 503；不转发客户端令牌，不跟随重定向。远程统计另需三个服务配置一致的 GROWTH_BRIDGE_SECRET。刷新还需要 REDIS_HOST、REDIS_PORT、REDIS_PASSWORD 指向已有 Redis；连接与读取超时均为两秒，Redis 故障返回 503，GET 不调用刷新限流。GROWTH_DISCOVERY_ENABLED 默认 false，正式联调才显式启用 Nacos；本机 HTTP 联调使用临时提供方与 SimpleDiscoveryClient，不代表真实 Nacos 已验收。详见 [成就规格](../spec/SPEC-achievements.md)。
 
-发行池的数据层已补齐三个实体、DAO/XML 与手动数据库/基础表/增量/首发初始化脚本，尚未接发行或领取业务 Service。入口说明见 [手动数据库与 DAO 指引](growth-service/src/main/resources/db/manual/README.md)。新脚本不在启动时执行，实际迁移只在本机临时 MySQL 验收；生产表未创建。已有 MySQL 运行器增加 GROWTH_MYSQL_IT_SUITE=coin-pool 选择新数据层套件，默认 wallet 行为保持不变。
+发行池的数据层已补齐三个实体、DAO/XML 与手动数据库/基础表/增量/首发初始化脚本，发行及领取业务见下文。入口说明见 [手动数据库与 DAO 指引](growth-service/src/main/resources/db/manual/README.md)。新脚本不在启动时执行，实际迁移只在本机临时 MySQL 验收；生产表未创建。MySQL 运行器支持 GROWTH_MYSQL_IT_SUITE=coin-pool（数据层）及 coin-claim（完整领取事务），默认 wallet 行为保持不变。
+
+GET /api/growth/coin-pool 提供登录后的只读池状态：available、totalIssued、totalClaimed 为字符串，issuedThrough 为日期或 null；nextReleaseAt、observedAt 为 Unix 毫秒，issuanceCaughtUp 表示是否补齐全部到期日期。下一次发行时间指未来北京时间 07:00，漏发状态单独显示。池缺失返回 503，不自动初始化或补发；该 GET 不调用 Redis、日历或日记统计，仍通过用户服务确认账号。读取使用普通 SELECT 和独立短只读事务，不加库存行锁。
+
+GET /api/growth/requests/{requestId} 已接入本人请求结果查询。路径只接受标准小写 UUID；响应含 requestId、operation、status、result，状态为 SUCCEEDED/SOLD_OUT/UNKNOWN。UNKNOWN 的 result 为 null，只表示尚未读到已提交记录，不证明失败。确定终态会在同一只读 RR 快照核对本人来源流水和钱包，金额/历史余额/版本为字符串；不匹配返回 503，不补发或修改历史。只读流水使用新增 findBySource，不复用 FOR UPDATE；该接口不要求池、Redis、日历或日记统计可用，仍需用户服务确认登录，没有生产发布。
+
+POST /api/growth/coin-claims 只接受 1KB 内的标准小写 requestId UUID JSON（拒绝未知/重复字段）。先查询本人终态重放，再以 Redis Lua 取得短窗口准入，补一批最多 31 天发行后，进入钱包→请求→池→流水的独立 RC 事务。成功时库存扣一、钱包加一、流水和结果一起提交；SOLD_OUT 持久化后不改变，同人可用新 ID 连续领取。返回扁平终态及 replayed，金额/余额/版本为字符串；超时保留原 ID 查询，不根据 UNKNOWN 补币。Redis 故障 503、限流 429/Retry-After；已提交重放可绕过 Redis。只有明确未写入的跨 07:00 补发异常允许事务外补发并有限重试，不自动重试未知提交或死锁。
+
+GROWTH_COIN_CLAIM_ACCOUNT_PER_SECOND / GROWTH_COIN_CLAIM_GLOBAL_PER_SECOND 默认 5/20，范围 1～20000，是流量阈值而非每日领取资格。GROWTH_COIN_ISSUANCE_SCHEDULER_ENABLED 默认 false；正式首次初始化池后显式开启，启用启动补偿、每分钟检查及北京时间 07:00 唤醒，每次一批。POST 即使调度关闭也先检查补发；长时间积压每次推进一批后返回 503，后续继续，不记假 SOLD_OUT。JDBC 需使用 UTC 映射（见数据库指引）。本地验证不代表已打开生产路由或启用调度。
+
+真实专项分别用 GROWTH_MYSQL_IT_SUITE=coin-claim 与 GROWTH_REDIS_IT_SUITE=coin-claim 运行已有 MySQL/Redis 运行器。两者均为本机临时资源，不连接服务器；默认套件仍保持原行为。
+
+成长基础只读接口已补齐，仍仅为本地开发，未生产发布。三个接口都要求现有签名登录，正常响应 no-store；账号只取登录上下文，不接受 accountId 覆盖。
+
+| GET 路径 | 返回及边界 |
+| --- | --- |
+| /api/growth/capabilities | growth-v1、BAIBAI_COIN 和已支持 features；不查本地业务库或 Redis，不代表依赖实时健康，不宣称支持未开发的徽章商城 |
+| /api/growth/overview | 本人 balance、walletVersion、walletInitialized、walletUpdatedAt、unlockedAchievementCount；数量和版本是字符串；只计已解锁历史，不刷新成就或查询远程进度 |
+| /api/growth/wallet/transactions | 本人历史流水，支持 pageSize（默认20、1～100）、beforeVersion（正 long 字符串，严格小于）、sourceType（ACHIEVEMENT/POOL_CLAIM）；items、hasMore、nextBeforeVersion |
+
+流水按钱包版本降序，最多多取一条判断下一页，不使用 OFFSET。首页示例 `/api/growth/wallet/transactions?pageSize=20`，下一页将返回的 nextBeforeVersion 原样作为 beforeVersion 传回；没有下一页时游标为 null。同账号新增流水由重新查询首页获取，不在后续旧页重复。金额、余额和版本以字符串输出，历史 balanceAfter 不被当前余额覆盖，不输出账号和内部 sourceReference。
+
+能力检测没有业务 SQL；总览和流水使用独立短只读 RR 事务与普通 SELECT，核对钱包及最新流水的版本/余额，合法空钱包为零且不初始化，损坏或查询失败明确 503，不清洗或修账。不合并币池或尚未开发的徽章，也不访问 Redis、远程成就统计或奖励/领取服务。协议细节见 [钱包只读接口](../spec/SPEC-baibai-coin.md#2026-12-06已确认计划中的三个只读公开接口)。
 
 成就刷新调用示例（仅本地已配置的成长服务，令牌从现有登录流程取得）：
 

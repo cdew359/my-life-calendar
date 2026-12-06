@@ -8,6 +8,7 @@ import cn.imlaomi.cloud.growth.dto.WalletPostingResult;
 import cn.imlaomi.cloud.growth.entity.CoinSource;
 import cn.imlaomi.cloud.growth.entity.CoinTransactionEntity;
 import cn.imlaomi.cloud.growth.entity.WalletEntity;
+import cn.imlaomi.cloud.growth.util.CoinClaimIdentity;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.IllegalTransactionStateException;
@@ -133,12 +134,18 @@ public class WalletService {
     private void validateCommand(WalletPostingCommand command) {
         if (command == null) throw new ApiException(400, "白白币入账参数无效");
         validateAccount(command.accountId());
-        if (
-            command.sourceType() != CoinSource.ACHIEVEMENT ||
-            command.sourceReference() == null ||
-            !command.sourceReference().matches("achievement:[A-Za-z0-9_-]{1,48}") ||
-            (command.delta() != 1 && command.delta() != 2)
-        ) throw new ApiException(400, "白白币入账来源或金额无效");
+        boolean achievement =
+            command.sourceType() == CoinSource.ACHIEVEMENT &&
+            command.sourceReference() != null &&
+            command.sourceReference().matches("achievement:[A-Za-z0-9_-]{1,48}") &&
+            (command.delta() == 1 || command.delta() == 2);
+        boolean claim =
+            command.sourceType() == CoinSource.POOL_CLAIM &&
+            command.sourceReference() != null &&
+            command.sourceReference().startsWith("coin-claim:") &&
+            CoinClaimIdentity.isUuid(command.sourceReference().substring("coin-claim:".length())) &&
+            command.delta() == 1;
+        if (!achievement && !claim) throw new ApiException(400, "白白币入账来源或金额无效");
     }
 
     /** 发现异常钱包时明确失败，不修正、清零或继续生成流水。 */
@@ -165,7 +172,9 @@ public class WalletService {
             !command.accountId().equals(row.accountId()) ||
             row.sourceType() != command.sourceType() ||
             !command.sourceReference().equals(row.sourceReference()) ||
-            (row.delta() != 1 && row.delta() != 2) ||
+            (row.sourceType() == CoinSource.POOL_CLAIM
+                ? row.delta() != 1
+                : row.delta() != 1 && row.delta() != 2) ||
             row.balanceAfter() < row.delta() ||
             row.walletVersion() < 1 ||
             row.walletVersion() > wallet.version() ||

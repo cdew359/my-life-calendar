@@ -25,6 +25,8 @@ SQL 外键保证存在性和所有权，不代替未来 Service 对来源、指�
 
 实体枚举已增加 POOL_CLAIM，数据库只允许 +1；现有 WalletService 仍只接受成就来源。后续领取 Service 接入时，再明确扩展其业务校验和完整事务，不能直接开放通用入账 API。
 
+P4 已完成该有限扩展：WalletService 允许固定 coin-claim:标准小写UUID 来源的 POOL_CLAIM +1，仍拒绝 +2、负数或任意来源；由领取 Service 在同库 RC 事务中编排库存、钱包、流水与结果。上段记录的是 P1 阶段状态。没有通用入账 HTTP API。
+
 ## 本机验证
 
 普通 H2 映射和约束：
@@ -43,5 +45,13 @@ node cloud/tests/growth-wallet-mysql.mjs
 默认 suite=wallet 仍运行原有 17 项钱包/成就专项，不被新套件替换。新套件实际执行 001 和 002，迁移前保存旧成就奖励并核对迁移后原样保留；共用 H2 契约并增加双实例竞争/等待测试。它不执行 000 创建生产库，也不把 003 的当天日期写进任何已有业务库。
 
 本阶段没有调度、补发业务、领取 Service 或 HTTP 入口，未创建生产表。测试中的库存条件更新和手工合成流水仅验证持久化层，不代表完整资金流程已实现或上线。
+
+后续 P2 增量已接入只读 GET /api/growth/coin-pool：复用本页已有 find/currentTime 查询，不新增 DDL，不隐式执行 003。正式启用时仍需显式初始化发行起点；开发测试中的首次日期不应复制到生产。调度、补发和领取逻辑未因此开放。
+
+后续 P3 接入 GET /api/growth/requests/{requestId}：只读请求终态、本人的来源流水和钱包；CoinTransactionDao 新增非锁定 findBySource，全部参数绑定且禁用二级缓存。不新增 DDL、不写 UNKNOWN 记录；读取缺失返回 UNKNOWN，损坏关系返回 503，不重建钱包或补发。查询测试中的终态/流水是合成样本，不能据此认为完整领取事务或发行调度已经实现。
+
+P4 领取 POST 与发行 Service 复用已有四份 SQL，不新增迁移；新增 MySQL coin-claim 专项实际运行完整领取与发行事务。首次上线仍先运行适用的 DDL 与 003 显式保存当天起点，之后再开启调度；开发测试日期不能复制到生产。GROWTH_COIN_ISSUANCE_SCHEDULER_ENABLED 默认关闭，POST 自身仍检查到期补发。每个实例可以调度，数据库池锁及日期唯一键保证不会因实例数增加发行量。
+
+P5 三个只读基础接口不新增 DDL：CoinTransactionDao 增加 listByAccount（签名账号过滤、版本游标、可选固定来源、绑定 LIMIT、降序普通 SELECT），UserAchievementDao 增加 countByAccount（仅本人永久解锁计数）。复用账号/钱包版本唯一索引进行有界流水读取，禁止前端选择其他账号，不增加隐式初始化、发奖或自动补发。
 
 2026-12-05 本地验收：11 项 H2 持久化契约、15 项真实 MySQL 8.4.13 专项全部通过；common/growth-service 普通回归共 165 项及 Maven verify 通过。真实迁移保留旧奖励，003 的首次日期与数据库北京时间一致且重复执行被拒绝。专项涵盖两个独立上下文的 100 次条件扣减竞争、重复日期竞争、行锁回滚等待和旧 RR 快照下的请求当前读；临时资源已清理，没有连接生产库。
