@@ -43,7 +43,8 @@ public interface BookkeepingDao {
         @Param("type") String type,
         @Param("category") String category,
         @Param("offset") long offset,
-        @Param("size") int size
+        @Param("size") int size,
+        @Param("scope") String scope
     );
     /** 对相同筛选条件统计总条数。 */
     long count(
@@ -51,12 +52,14 @@ public interface BookkeepingDao {
         @Param("start") LocalDate start,
         @Param("end") LocalDate end,
         @Param("type") String type,
-        @Param("category") String category
+        @Param("category") String category,
+        @Param("scope") String scope
     );
     /** 一条 SQL 获取整月全部分组，所有汇总从同一快照推导。 */
     List<BookAggregateEntity> aggregate(
         @Param("ledger") String ledger,
         @Param("start") LocalDate start,
-        @Param("end") LocalDate end
+        @Param("end") LocalDate end,
+        @Param("scope") String scope
     );
 }

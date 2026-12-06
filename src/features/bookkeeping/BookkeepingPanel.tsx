@@ -2,7 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getSyncConfig } from "../../lib/syncEngine";
 import * as api from "./api";
 import { useConfirmation, type ConfirmAction } from "../../components/useConfirmation";
-import { createAttempt, formatMoney, RequestScope, shanghaiToday, validAmount } from "./model";
+import {
+  createAttempt,
+  formatMoney,
+  RequestScope,
+  shanghaiToday,
+  validAmount,
+  scopeLabel,
+} from "./model";
 import type {
   BookkeepingConfig,
   Category,
@@ -13,6 +20,8 @@ import type {
   TransactionInput,
   TransactionPage,
   TransactionType,
+  TransactionScope,
+  ScopeFilter,
 } from "./types";
 import "./bookkeeping.css";
 import "../../components/diary.css";
@@ -112,6 +121,7 @@ function BookkeepingDashboard({
   const [ledger, setLedger] = useState<Ledger | null>(null),
     [month, setMonth] = useState(shanghaiToday().slice(0, 7));
   const [type, setType] = useState<"" | TransactionType>(""),
+    [scope, setScope] = useState<"" | ScopeFilter>(""),
     [category, setCategory] = useState(""),
     [page, setPage] = useState(1);
   const [list, setList] = useState<TransactionPage | null>(null),
@@ -158,10 +168,16 @@ function BookkeepingDashboard({
     void Promise.all([
       api.transactions(
         cfg,
-        { month, type: type || undefined, categoryId: category || undefined, page },
+        {
+          month,
+          type: type || undefined,
+          categoryId: category || undefined,
+          page,
+          scope: scope || undefined,
+        },
         context.signal,
       ),
-      api.monthly(cfg, month, context.signal),
+      api.monthly(cfg, month, context.signal, scope || undefined),
     ])
       .then(([items, summary]) => {
         if (context.isCurrent()) {
@@ -180,7 +196,7 @@ function BookkeepingDashboard({
         if (context.isCurrent()) setLoading(false);
       });
     return () => reads.current.cancel();
-  }, [ledger, cfg.server, cfg.token, month, type, category, page, refresh]);
+  }, [ledger, cfg.server, cfg.token, month, type, category, scope, page, refresh]);
   useEffect(() => () => writes.current.cancel(), []);
   /** 切换编辑对象时明确处理已有表单。 */
   async function selectEditor(row: Transaction | null) {
@@ -260,6 +276,26 @@ function BookkeepingDashboard({
             }}
           />
         </label>
+        <label>
+          收支归属
+          <select
+            aria-label="收支归属筛选"
+            value={scope}
+            disabled={busy}
+            onChange={(event) => {
+              reads.current.cancel();
+              setScope(event.target.value as "" | ScopeFilter);
+              setPage(1);
+              setList(null);
+              setStats(null);
+            }}
+          >
+            <option value="">全部归属</option>
+            <option value="FAMILY">家庭开销</option>
+            <option value="PERSONAL">个人开销</option>
+            <option value="UNCLASSIFIED">待分类</option>
+          </select>
+        </label>
         <button disabled={busy} onClick={() => setRefresh((value) => value + 1)}>
           刷新核对
         </button>
@@ -268,7 +304,8 @@ function BookkeepingDashboard({
         </button>
       </div>
       <p className="book-caption">
-        人民币 · 整月汇总，与下方流水筛选和分页无关；结余不代表账户余额。
+        人民币 · {scope ? scopeLabel(scope === "UNCLASSIFIED" ? null : scope) : "全部归属"}
+        整月汇总，与下方收支、分类筛选和分页无关；结余不代表账户余额。
       </p>
       <div className="book-summary">
         {[
@@ -351,7 +388,12 @@ function BookkeepingDashboard({
           <article className="book-row" key={row.id}>
             <div>
               <b>{ledger.categories.find((c) => c.id === row.categoryId)?.name ?? "分类"}</b>
-              <small>{row.occurredOn}</small>
+              <small>
+                {row.occurredOn} ·{" "}
+                <span className={"book-scope book-scope-" + (row.scope ?? "pending")}>
+                  {scopeLabel(row.scope)}
+                </span>
+              </small>
               {row.remark && <p>{row.remark}</p>}
             </div>
             <strong className={row.type === "INCOME" ? "book-income" : "book-expense"}>
@@ -395,7 +437,10 @@ function BookkeepingDashboard({
         </button>
       </nav>
       <section className="book-distribution" aria-label="整月支出分类">
-        <h3>整月支出都去哪了？</h3>
+        <h3>
+          {scope ? scopeLabel(scope === "UNCLASSIFIED" ? null : scope) + " · " : ""}
+          整月支出都去哪了？
+        </h3>
         {visibleStats?.expenseByCategory.map((item) => (
           <div key={item.categoryId}>
             <span>
@@ -441,6 +486,7 @@ function TransactionEditor({
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<TransactionInput>(() => ({
+    scope: row?.scope ?? "",
     type: row?.type ?? "EXPENSE",
     amount: row?.amount ?? "",
     categoryId: row?.categoryId ?? categories.find((c) => c.type === "EXPENSE")?.id ?? "",
@@ -470,6 +516,10 @@ function TransactionEditor({
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
+    if (!draft.scope) {
+      setMessage("请选择家庭开销或个人开销归属。");
+      return;
+    }
     if (!validAmount(draft.amount)) {
       setMessage("请输入0.01～99,999,999.99元，最多两位小数。");
       return;
@@ -510,6 +560,21 @@ function TransactionEditor({
     <form className="book-form" onSubmit={(event) => void save(event)}>
       <h3>{row ? "修改这一笔" : "🐾 记下这一笔"}</h3>
       <fieldset disabled={busy || uncertain}>
+        <label>
+          收支归属
+          <select
+            required
+            aria-label="本笔收支归属"
+            value={draft.scope}
+            onChange={(event) => change({ scope: event.target.value as TransactionScope })}
+          >
+            <option value="" disabled>
+              请选择归属
+            </option>
+            <option value="FAMILY">家庭开销</option>
+            <option value="PERSONAL">个人开销</option>
+          </select>
+        </label>
         <label>
           收支类型
           <select

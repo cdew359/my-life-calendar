@@ -85,7 +85,8 @@ public class BookkeepingService {
             body.amount(),
             body.categoryId(),
             body.occurredOn(),
-            body.remark()
+            body.remark(),
+            body.scope()
         );
         String ledger = requireLedger(account).id();
         requireCategory(ledger, input);
@@ -105,7 +106,8 @@ public class BookkeepingService {
                 1,
                 now,
                 now,
-                null
+                null,
+                input.scope()
             )
         );
         var saved = dao.byRequest(ledger, request);
@@ -125,7 +127,8 @@ public class BookkeepingService {
             body.amount(),
             body.categoryId(),
             body.occurredOn(),
-            body.remark()
+            body.remark(),
+            body.scope()
         );
         String ledger = requireLedger(account).id();
         var old = requireTransaction(ledger, id);
@@ -143,7 +146,8 @@ public class BookkeepingService {
             old.version(),
             old.createdAt(),
             System.currentTimeMillis(),
-            old.deletedAt()
+            old.deletedAt(),
+            input.scope()
         );
         if (dao.update(next, expected) != 1) throw conflict();
         return TransactionResponse.from(dao.transaction(ledger, id));
@@ -169,9 +173,11 @@ public class BookkeepingService {
         String type,
         String category,
         int page,
-        int size
+        int size,
+        String scope
     ) {
         var period = BookkeepingRules.month(month);
+        scope = BookkeepingRules.scopeFilter(scope);
         if (page < 1 || size < 1 || size > 100) throw new ApiException(400, "分页参数无效");
         String ledger = requireLedger(account).id();
         if (type != null) BookkeepingRules.type(type);
@@ -182,13 +188,13 @@ public class BookkeepingService {
         var start = period.atDay(1);
         var end = BookkeepingRules.nextMonth(period);
         var items = dao
-            .list(ledger, start, end, type, category, (page - 1L) * size, size)
+            .list(ledger, start, end, type, category, (page - 1L) * size, size, scope)
             .stream()
             .map(TransactionResponse::from)
             .toList();
         return new TransactionPage(
             items,
-            dao.count(ledger, start, end, type, category),
+            dao.count(ledger, start, end, type, category, scope),
             page,
             size
         );

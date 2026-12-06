@@ -24,6 +24,7 @@ backups/
 !/cloud/growth-service/src/main/resources/db/manual/003_initialize_pool.sql
 !/cloud/growth-service/src/test/resources/coin-pool-test-schema.sql
 !**/src/main/resources/schema.sql
+!/cloud/bookkeeping-service/src/main/resources/db/manual/001_transaction_scope.sql
 !/cloud/growth-service/src/test/resources/achievement-test-schema.sql
 !/cloud/growth-service/src/test/resources/wallet-test-schema.sql
 !/cloud/growth-service/src/test/resources/wallet-mysql-test-schema.sql

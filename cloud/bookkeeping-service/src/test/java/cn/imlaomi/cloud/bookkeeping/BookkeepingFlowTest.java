@@ -84,7 +84,15 @@ class BookkeepingFlowTest {
         assertThat(saved.statusCode()).isEqualTo(200);
         String id = json.readTree(saved.body()).get("id").asText();
         String update = json.writeValueAsString(
-            new UpdateRequest("EXPENSE", "0.30", request.categoryId(), "2026-11-29", "", 1L)
+            new UpdateRequest(
+                "EXPENSE",
+                "0.30",
+                request.categoryId(),
+                "2026-11-29",
+                "",
+                1L,
+                "PERSONAL"
+            )
         );
         assertThat(
             http(
@@ -119,7 +127,7 @@ class BookkeepingFlowTest {
     /** 日汇总不创建账本，并按归属、日期和删除状态精确计算。 */
     @Test
     void dailyTotalsRespectDateOwnerDeletionAndNoInitialization() throws Exception {
-        assertThat(statistics.daily("new-account", "2026-11-29").expense()).isEqualTo("0.00");
+        assertThat(statistics.daily("new-account", "2026-11-29", null).expense()).isEqualTo("0.00");
         assertThat(http("/statistics/daily?date=2026-11-29", "GET", null).statusCode()).isEqualTo(
             200
         );
@@ -129,7 +137,7 @@ class BookkeepingFlowTest {
         service.create("alice", request("alice", "INCOME", "100.00", "2026-11-29"));
         service.create("alice", request("alice", "EXPENSE", "5.00", "2026-11-30"));
         service.create("bob", request("bob", "EXPENSE", "999.00", "2026-11-29"));
-        var daily = statistics.daily("alice", "2026-11-29");
+        var daily = statistics.daily("alice", "2026-11-29", null);
         assertThat(daily.income()).isEqualTo("100.00");
         assertThat(daily.expense()).isEqualTo("0.30");
         assertThat(daily.expenseCount()).isEqualTo(2);
@@ -140,8 +148,8 @@ class BookkeepingFlowTest {
                 .asText()
         ).isEqualTo("0.30");
         service.delete("alice", second.id(), new DeleteRequest(1L));
-        assertThat(statistics.daily("alice", "2026-11-29").expense()).isEqualTo("0.10");
-        assertThat(statistics.daily("alice", "9999-12-31").expense()).isEqualTo("0.00");
+        assertThat(statistics.daily("alice", "2026-11-29", null).expense()).isEqualTo("0.10");
+        assertThat(statistics.daily("alice", "9999-12-31", null).expense()).isEqualTo("0.00");
         assertThat(http("/statistics/daily?date=2026-02-30", "GET", null).statusCode()).isEqualTo(
             400
         );
@@ -176,8 +184,203 @@ class BookkeepingFlowTest {
             amount,
             category(account, type),
             date,
-            " 测试 "
+            " 测试 ",
+            "PERSONAL"
         );
+    }
+
+    /** 归属参与幂等，列表与月度/当日统计采用同一筛选并保持账号隔离。 */
+    @Test
+    void scopesPersistFilterAndParticipateInIdempotency() throws Exception {
+        var personal = request("alice", "EXPENSE", "10", "2026-11-29");
+        var family = new CreateRequest(
+            UUID.randomUUID().toString(),
+            "EXPENSE",
+            "25",
+            personal.categoryId(),
+            "2026-11-29",
+            "家庭采购",
+            "FAMILY"
+        );
+        var p = service.create("alice", personal);
+        var f = service.create("alice", family);
+        assertThat(f.scope()).isEqualTo("FAMILY");
+        assertThat(service.create("alice", family).id()).isEqualTo(f.id());
+        assertThatThrownBy(() ->
+            service.create(
+                "alice",
+                new CreateRequest(
+                    family.clientRequestId(),
+                    family.type(),
+                    family.amount(),
+                    family.categoryId(),
+                    family.occurredOn(),
+                    family.remark(),
+                    "PERSONAL"
+                )
+            )
+        ).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status).isEqualTo(409));
+        service.create("bob", request("bob", "EXPENSE", "999", "2026-11-29"));
+        assertThat(service.list("alice", "2026-11", null, null, 1, 1, "FAMILY").total()).isEqualTo(
+            1
+        );
+        assertThat(statistics.monthly("alice", "2026-11", "FAMILY").expense()).isEqualTo("25.00");
+        assertThat(
+            statistics.monthly("alice", "2026-11", "FAMILY").expenseByCategory().get(0).count()
+        ).isEqualTo(1);
+        assertThat(statistics.daily("alice", "2026-11-29", "PERSONAL").expense()).isEqualTo(
+            "10.00"
+        );
+        assertThat(statistics.monthly("alice", "2026-11", null).expense()).isEqualTo("35.00");
+        assertThat(
+            json
+                .readTree(http("/transactions?month=2026-11&scope=FAMILY", "GET", null).body())
+                .get("items")
+                .get(0)
+                .get("scope")
+                .asText()
+        ).isEqualTo("FAMILY");
+        assertThat(
+            json
+                .readTree(
+                    http("/statistics/monthly?month=2026-11&scope=PERSONAL", "GET", null).body()
+                )
+                .get("expense")
+                .asText()
+        ).isEqualTo("10.00");
+        var updated = service.update(
+            "alice",
+            f.id(),
+            new UpdateRequest(
+                "EXPENSE",
+                "25",
+                family.categoryId(),
+                "2026-11-29",
+                family.remark(),
+                1L,
+                "PERSONAL"
+            )
+        );
+        assertThat(updated.scope()).isEqualTo("PERSONAL");
+        assertThat(updated.version()).isEqualTo(2);
+        assertThat(statistics.monthly("alice", "2026-11", "FAMILY").expense()).isEqualTo("0.00");
+        assertThat(statistics.monthly("alice", "2026-11", "PERSONAL").expense()).isEqualTo("35.00");
+        assertThat(service.list("bob", "2026-11", null, null, 1, 20, "FAMILY").items()).isEmpty();
+        service.delete("alice", p.id(), new DeleteRequest(1L));
+        assertThat(statistics.monthly("alice", "2026-11", "PERSONAL").expense()).isEqualTo("25.00");
+    }
+
+    /** 历史 NULL 归属保留金额与指纹，可显式分类；收入同样记录归属。 */
+    @Test
+    void historicalUnclassifiedRowsRemainVisibleAndEditable() throws Exception {
+        var req = request("alice", "INCOME", "100", "2026-11-29");
+        var row = service.create("alice", req);
+        String fingerprint = db.queryForObject(
+            "SELECT create_fingerprint FROM book_transaction WHERE id=?",
+            String.class,
+            row.id()
+        );
+        db.update("UPDATE book_transaction SET scope=NULL WHERE id=?", row.id());
+        var list = service.list("alice", "2026-11", null, null, 1, 20, "UNCLASSIFIED");
+        assertThat(list.items()).hasSize(1);
+        assertThat(list.items().get(0).scope()).isNull();
+        assertThat(list.items().get(0).version()).isEqualTo(1);
+        assertThat(statistics.monthly("alice", "2026-11", "UNCLASSIFIED").income()).isEqualTo(
+            "100.00"
+        );
+        assertThat(statistics.monthly("alice", "2026-11", null).income()).isEqualTo("100.00");
+        assertThat(
+            json
+                .readTree(
+                    http("/transactions?month=2026-11&scope=UNCLASSIFIED", "GET", null).body()
+                )
+                .get("items")
+                .get(0)
+                .get("scope")
+                .isNull()
+        ).isTrue();
+        service.update(
+            "alice",
+            row.id(),
+            new UpdateRequest(
+                "INCOME",
+                "100",
+                req.categoryId(),
+                req.occurredOn(),
+                req.remark(),
+                1L,
+                "FAMILY"
+            )
+        );
+        assertThat(statistics.monthly("alice", "2026-11", "UNCLASSIFIED").income()).isEqualTo(
+            "0.00"
+        );
+        assertThat(statistics.monthly("alice", "2026-11", "FAMILY").income()).isEqualTo("100.00");
+        assertThat(
+            db.queryForObject(
+                "SELECT create_fingerprint FROM book_transaction WHERE id=?",
+                String.class,
+                row.id()
+            )
+        ).isEqualTo(fingerprint);
+        assertThatThrownBy(() ->
+            db.update("UPDATE book_transaction SET scope='INVALID' WHERE id=?", row.id())
+        ).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    /** 缺失、非法和待分类写入均拒绝，避免旧客户端静默误记。 */
+    @Test
+    void invalidOrMissingScopesAreRejectedBeforeWriting() throws Exception {
+        var req = request("alice", "EXPENSE", "5", "2026-11-29");
+        String body = json.writeValueAsString(req);
+        for (String value : List.of("", "family", "UNCLASSIFIED", "INVALID")) {
+            assertThat(
+                http(
+                    "/transactions",
+                    "POST",
+                    body.replace("\"PERSONAL\"", "\"" + value + "\"")
+                ).statusCode()
+            ).isEqualTo(400);
+        }
+        assertThat(
+            http("/transactions", "POST", body.replace(",\"scope\":\"PERSONAL\"", "")).statusCode()
+        ).isEqualTo(400);
+        assertThat(
+            http("/transactions", "POST", body.replace("\"PERSONAL\"", "null")).statusCode()
+        ).isEqualTo(400);
+        assertThat(
+            http("/transactions?month=2026-11&scope=invalid", "GET", null).statusCode()
+        ).isEqualTo(400);
+        assertThat(
+            http("/statistics/monthly?month=2026-11&scope=invalid", "GET", null).statusCode()
+        ).isEqualTo(400);
+        assertThat(
+            http("/statistics/daily?date=2026-11-29&scope=invalid", "GET", null).statusCode()
+        ).isEqualTo(400);
+        assertThat(
+            db.queryForObject("SELECT COUNT(*) FROM book_transaction", Integer.class)
+        ).isZero();
+        var row = service.create("alice", req);
+        assertThat(
+            http(
+                "/transactions/" + row.id(),
+                "PUT",
+                json.writeValueAsString(
+                    new UpdateRequest(
+                        req.type(),
+                        req.amount(),
+                        req.categoryId(),
+                        req.occurredOn(),
+                        req.remark(),
+                        1L,
+                        null
+                    )
+                )
+            ).statusCode()
+        ).isEqualTo(400);
+        assertThat(
+            service.list("alice", "2026-11", null, null, 1, 20, "PERSONAL").items().get(0).version()
+        ).isEqualTo(1);
     }
 
     /** 金额严格精确，不接受零、负数、科学计数、隐式舍入。 */
@@ -207,7 +410,15 @@ class BookkeepingFlowTest {
         var changed = service.update(
             "alice",
             row.id(),
-            new UpdateRequest("EXPENSE", "21.20", request.categoryId(), "2026-12-01", "changed", 1L)
+            new UpdateRequest(
+                "EXPENSE",
+                "21.20",
+                request.categoryId(),
+                "2026-12-01",
+                "changed",
+                1L,
+                "PERSONAL"
+            )
         );
         assertThat(changed.version()).isEqualTo(2);
         assertThat(service.create("alice", request).amount()).isEqualTo("21.20");
@@ -220,7 +431,8 @@ class BookkeepingFlowTest {
                     "22.00",
                     request.categoryId(),
                     "2026-11-28",
-                    "测试"
+                    "测试",
+                    "PERSONAL"
                 )
             )
         ).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status).isEqualTo(409));
@@ -228,13 +440,21 @@ class BookkeepingFlowTest {
             service.update(
                 "alice",
                 row.id(),
-                new UpdateRequest("EXPENSE", "10", request.categoryId(), "2026-11-28", "old", 1L)
+                new UpdateRequest(
+                    "EXPENSE",
+                    "10",
+                    request.categoryId(),
+                    "2026-11-28",
+                    "old",
+                    1L,
+                    "PERSONAL"
+                )
             )
         ).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status).isEqualTo(409));
         assertThat(service.delete("alice", row.id(), new DeleteRequest(2L)).version()).isEqualTo(3);
         assertThat(service.delete("alice", row.id(), new DeleteRequest(2L)).version()).isEqualTo(3);
         assertThatThrownBy(() -> service.create("alice", request)).isInstanceOf(ApiException.class);
-        assertThat(statistics.monthly("alice", "2026-12").expense()).isEqualTo("0.00");
+        assertThat(statistics.monthly("alice", "2026-12", null).expense()).isEqualTo("0.00");
     }
 
     /** 对其他用户的记录和分类统一隐藏，不能跨类型或跨账本入账。 */
@@ -243,7 +463,7 @@ class BookkeepingFlowTest {
         var req = request("alice", "EXPENSE", "5", "2026-11-29");
         var row = service.create("alice", req);
         String bob = category("bob", "EXPENSE");
-        assertThat(service.list("bob", "2026-11", null, null, 1, 20).total()).isZero();
+        assertThat(service.list("bob", "2026-11", null, null, 1, 20, null).total()).isZero();
         assertThatThrownBy(() ->
             service.delete("bob", row.id(), new DeleteRequest(1L))
         ).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.status).isEqualTo(404));
@@ -251,7 +471,7 @@ class BookkeepingFlowTest {
             service.update(
                 "bob",
                 row.id(),
-                new UpdateRequest("EXPENSE", "2", bob, "2026-11-29", "", 1L)
+                new UpdateRequest("EXPENSE", "2", bob, "2026-11-29", "", 1L, "PERSONAL")
             )
         ).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> service.create("bob", req)).isInstanceOfSatisfying(
@@ -267,7 +487,8 @@ class BookkeepingFlowTest {
                     "1",
                     req.categoryId(),
                     "2026-11-29",
-                    ""
+                    "",
+                    "PERSONAL"
                 )
             )
         ).isInstanceOf(ApiException.class);
@@ -281,26 +502,36 @@ class BookkeepingFlowTest {
         var first = service.create("alice", req);
         service.create("alice", request("alice", "EXPENSE", "0.20", "2026-11-29"));
         service.create("bob", request("bob", "EXPENSE", "999", "2026-11-01"));
-        var month = statistics.monthly("alice", "2026-11");
+        var month = statistics.monthly("alice", "2026-11", null);
         assertThat(List.of(month.income(), month.expense(), month.net())).containsExactly(
             "100.00",
             "20.30",
             "79.70"
         );
-        assertThat(service.list("alice", "2026-11", "EXPENSE", null, 1, 1).total()).isEqualTo(2);
+        assertThat(service.list("alice", "2026-11", "EXPENSE", null, 1, 1, null).total()).isEqualTo(
+            2
+        );
         assertThat(month.expenseByCategory().get(0).amount()).isEqualTo("20.30");
         service.update(
             "alice",
             first.id(),
-            new UpdateRequest("EXPENSE", "20.10", req.categoryId(), "2026-12-31", "", 1L)
+            new UpdateRequest(
+                "EXPENSE",
+                "20.10",
+                req.categoryId(),
+                "2026-12-31",
+                "",
+                1L,
+                "PERSONAL"
+            )
         );
-        assertThat(statistics.monthly("alice", "2026-11").expense()).isEqualTo("0.20");
-        assertThat(statistics.monthly("alice", "2026-12").net()).isEqualTo("-20.10");
+        assertThat(statistics.monthly("alice", "2026-11", null).expense()).isEqualTo("0.20");
+        assertThat(statistics.monthly("alice", "2026-12", null).net()).isEqualTo("-20.10");
         service.create("alice", request("alice", "INCOME", "1", "2027-01-01"));
-        assertThat(statistics.monthly("alice", "2027-01").income()).isEqualTo("1.00");
+        assertThat(statistics.monthly("alice", "2027-01", null).income()).isEqualTo("1.00");
         service.create("alice", request("alice", "EXPENSE", "1", "2028-02-29"));
-        assertThat(statistics.monthly("alice", "2028-02").expense()).isEqualTo("1.00");
-        assertThat(statistics.monthly("alice", "2026-10").expenseByCategory()).isEmpty();
+        assertThat(statistics.monthly("alice", "2028-02", null).expense()).isEqualTo("1.00");
+        assertThat(statistics.monthly("alice", "2026-10", null).expenseByCategory()).isEmpty();
     }
 
     /** 并发首次初始化只生成一个账本和一套分类。 */
@@ -351,7 +582,8 @@ class BookkeepingFlowTest {
                                 req.categoryId(),
                                 "2026-11-29",
                                 "",
-                                1L
+                                1L,
+                                "PERSONAL"
                             )
                         );
                         return 200;

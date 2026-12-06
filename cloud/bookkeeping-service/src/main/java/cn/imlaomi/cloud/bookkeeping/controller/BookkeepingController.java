@@ -27,7 +27,7 @@ public class BookkeepingController {
     /** 查询已登录账号的记账能力，不初始化账本。 */
     @GetMapping("/capabilities")
     public Capabilities capabilities() {
-        return new Capabilities("bookkeeping-v1", "CNY");
+        return new Capabilities("bookkeeping-v1", "CNY", List.of("FAMILY", "PERSONAL"));
     }
 
     /** 初始化或读取当前用户的唯一账本和分类。 */
@@ -53,9 +53,10 @@ public class BookkeepingController {
         @RequestParam(required = false) String type,
         @RequestParam(required = false) String categoryId,
         @RequestParam(defaultValue = "1") int page,
-        @RequestParam(defaultValue = "20") int pageSize
+        @RequestParam(defaultValue = "20") int pageSize,
+        @RequestParam(required = false) String scope
     ) {
-        return service.list(account, month, type, categoryId, page, pageSize);
+        return service.list(account, month, type, categoryId, page, pageSize, scope);
     }
 
     /** 新增收支，重复请求不重复入账。 */
@@ -91,17 +92,19 @@ public class BookkeepingController {
     @GetMapping("/statistics/monthly")
     public MonthlyStatistics monthly(
         @RequestAttribute(ApiSecurity.ACCOUNT) String account,
-        @RequestParam String month
+        @RequestParam String month,
+        @RequestParam(required = false) String scope
     ) {
-        return statistics.monthly(account, month);
+        return statistics.monthly(account, month, scope);
     }
 
     /** 查询所选日期的收入和支出，不为读取创建账本。 */
     @GetMapping("/statistics/daily")
     public DailyStatistics daily(
         @RequestAttribute(ApiSecurity.ACCOUNT) String account,
-        @RequestParam String date
+        @RequestParam String date,
+        @RequestParam(required = false) String scope
     ) {
-        return statistics.daily(account, date);
+        return statistics.daily(account, date, scope);
     }
 }

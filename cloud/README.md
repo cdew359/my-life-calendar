@@ -71,6 +71,8 @@ Content-Type: application/json
 
 记账单独使用 `miji_bookkeeping` schema 和受限账号，不依赖 calendar-service、ES、Redis 或 Spring AI。规格见 [记账 V1](../spec/SPEC-bookkeeping.md)，启动、回退和容量验证见 [开发与发布说明](../docs/development.md#独立记账服务)。`deploy/compose.bookkeeping.yml` 使用显式 profile，只在单独启动时增加第四个业务 JVM；不会随现有部署自动启用。
 
+0.7.3 新增每笔收支归属 `scope=FAMILY|PERSONAL`（新增/编辑必填）。列表、月度和当日统计支持可选 `scope`，`UNCLASSIFIED` 查询历史空值；不改变账号隔离。升级前执行 [可空字段迁移](bookkeeping-service/src/main/resources/db/manual/README.md)，历史内容由用户自行分类，不自动回填。共用前端的归属筛选会同时刷新流水和整月统计。
+
 ## 启动完整业务
 
 完整运行依赖 MySQL、Redis、Nacos 和 ES，并在 Nacos `CALENDAR` 分组发布 `deploy/nacos-config/` 的非私密配置。密码、数据库连接和签名密钥只通过环境变量注入，见 [本地运行说明](../docs/development.md)。

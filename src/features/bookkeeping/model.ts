@@ -56,3 +56,8 @@ export function createAttempt(input: TransactionInput, previous: CreateInput | n
   }
   return { ...normalized, clientRequestId: crypto.randomUUID() };
 }
+
+/** 家庭和个人标签仅表示收支归属，不改变账号数据权限。 */
+export function scopeLabel(scope: string | null): string {
+  return scope === "FAMILY" ? "家庭开销" : scope === "PERSONAL" ? "个人开销" : "待分类";
+}

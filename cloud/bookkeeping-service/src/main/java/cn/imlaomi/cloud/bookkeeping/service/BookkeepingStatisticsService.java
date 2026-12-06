@@ -23,8 +23,9 @@ public class BookkeepingStatisticsService {
 
     /** 对当天有效流水做精确汇总；无账本返回空统计，不产生初始化写入。 */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public DailyStatistics daily(String account, String value) {
+    public DailyStatistics daily(String account, String value, String scope) {
         var day = BookkeepingRules.date(value);
+        scope = BookkeepingRules.scopeFilter(scope);
         var ledger = dao.ledger(account);
         BigDecimal income = BigDecimal.ZERO,
             expense = BigDecimal.ZERO;
@@ -32,7 +33,7 @@ public class BookkeepingStatisticsService {
             expenseCount = 0;
         if (ledger != null) {
             var end = day.equals(java.time.LocalDate.of(9999, 12, 31)) ? null : day.plusDays(1);
-            for (var group : dao.aggregate(ledger.id(), day, end)) {
+            for (var group : dao.aggregate(ledger.id(), day, end, scope)) {
                 if (group.type().equals("INCOME")) {
                     income = income.add(group.amountCent());
                     incomeCount += group.count();
@@ -54,12 +55,14 @@ public class BookkeepingStatisticsService {
 
     /** 同一快照中查询整月全部分组，再以 BigDecimal 推导概览和比例。 */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public MonthlyStatistics monthly(String account, String month) {
+    public MonthlyStatistics monthly(String account, String month, String scope) {
         var period = BookkeepingRules.month(month);
+        scope = BookkeepingRules.scopeFilter(scope);
         var groups = dao.aggregate(
             service.requireLedger(account).id(),
             period.atDay(1),
-            BookkeepingRules.nextMonth(period)
+            BookkeepingRules.nextMonth(period),
+            scope
         );
         BigDecimal income = BigDecimal.ZERO,
             expense = BigDecimal.ZERO;

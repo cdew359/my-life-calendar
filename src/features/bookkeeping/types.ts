@@ -1,3 +1,5 @@
+export type TransactionScope = "FAMILY" | "PERSONAL";
+export type ScopeFilter = TransactionScope | "UNCLASSIFIED";
 export type TransactionType = "INCOME" | "EXPENSE";
 export interface BookkeepingConfig {
   server: string;
@@ -16,6 +18,8 @@ export interface Ledger {
   categories: Category[];
 }
 export interface Transaction {
+  /** 历史未分类记录为 null。 */
+  scope: TransactionScope | null;
   id: string;
   type: TransactionType;
   amount: string;
@@ -28,6 +32,7 @@ export interface Transaction {
   deletedAt: number | null;
 }
 export interface TransactionInput {
+  scope: TransactionScope | "";
   type: TransactionType;
   amount: string;
   categoryId: string;
@@ -71,6 +76,7 @@ export interface DailyStatistics {
   expenseCount: number;
 }
 export interface ListFilter {
+  scope?: ScopeFilter;
   month: string;
   type?: TransactionType;
   categoryId?: string;

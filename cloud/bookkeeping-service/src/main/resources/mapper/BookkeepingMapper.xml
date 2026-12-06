@@ -25,8 +25,8 @@
   </select>
   <insert id="insert">
     INSERT INTO
-    book_transaction(id,ledger_id,client_request_id,create_fingerprint,type,amount_cent,category_id,occurred_on,remark,version,created_at,updated_at,deleted_at)
-    VALUES(#{id},#{ledgerId},#{clientRequestId},#{createFingerprint},#{type},#{amountCent},#{categoryId},#{occurredOn},#{remark},#{version},#{createdAt},#{updatedAt},#{deletedAt}) ON
+    book_transaction(id,ledger_id,client_request_id,create_fingerprint,type,amount_cent,category_id,occurred_on,remark,version,created_at,updated_at,deleted_at,scope)
+    VALUES(#{id},#{ledgerId},#{clientRequestId},#{createFingerprint},#{type},#{amountCent},#{categoryId},#{occurredOn},#{remark},#{version},#{createdAt},#{updatedAt},#{deletedAt},#{scope}) ON
     DUPLICATE KEY UPDATE id=id
   </insert>
   <select id="byRequest" resultType="cn.imlaomi.cloud.bookkeeping.entity.BookTransactionEntity">
@@ -38,7 +38,7 @@
   </select>
   <update id="update">
     UPDATE book_transaction SET
-    type=#{row.type},amount_cent=#{row.amountCent},category_id=#{row.categoryId},occurred_on=#{row.occurredOn},remark=#{row.remark},version=version+1,updated_at=#{row.updatedAt}
+    scope=#{row.scope},type=#{row.type},amount_cent=#{row.amountCent},category_id=#{row.categoryId},occurred_on=#{row.occurredOn},remark=#{row.remark},version=version+1,updated_at=#{row.updatedAt}
     WHERE ledger_id=#{row.ledgerId} AND id=#{row.id} AND version=#{expected} AND deleted_at IS NULL
   </update>
   <update id="delete">
@@ -52,6 +52,10 @@
     </if>
     <if test="type != null">AND type=#{type}</if>
     <if test="category != null">AND category_id=#{category}</if>
+    <choose>
+      <when test="scope == 'UNCLASSIFIED'">AND scope IS NULL</when>
+      <when test="scope != null">AND scope=#{scope}</when>
+    </choose>
   </sql>
   <select id="list" resultType="cn.imlaomi.cloud.bookkeeping.entity.BookTransactionEntity">
     SELECT * FROM book_transaction WHERE
@@ -70,6 +74,10 @@
     <if test="end != null">
       AND t.occurred_on &lt; #{end}
     </if>
+    <choose>
+      <when test="scope == 'UNCLASSIFIED'">AND t.scope IS NULL</when>
+      <when test="scope != null">AND t.scope=#{scope}</when>
+    </choose>
     GROUP BY t.type,t.category_id,c.name
   </select>
 </mapper>

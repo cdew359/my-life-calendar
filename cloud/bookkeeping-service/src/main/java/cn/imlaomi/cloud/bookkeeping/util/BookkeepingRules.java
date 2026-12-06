@@ -14,7 +14,9 @@ public final class BookkeepingRules {
         long cents,
         String categoryId,
         LocalDate date,
-        String remark
+        String remark,
+        /** 家庭或个人收支归属，参与新增指纹。 */
+        String scope
     ) {}
 
     /** 拒绝非固定收支类型。 */
@@ -24,6 +26,20 @@ public final class BookkeepingRules {
             "收支类型无效"
         );
         return type;
+    }
+
+    /** 新写入必须明确选择归属，旧客户端不能默认为个人。 */
+    public static String scope(String value) {
+        if (!"FAMILY".equals(value) && !"PERSONAL".equals(value)) throw new ApiException(
+            400,
+            "请选择家庭或个人收支归属；旧客户端请更新后再保存"
+        );
+        return value;
+    }
+
+    /** 查询允许待分类历史记录，不允许把该状态写入新流水。 */
+    public static String scopeFilter(String value) {
+        return value == null || "UNCLASSIFIED".equals(value) ? value : scope(value);
     }
 
     /** 只接受规范 UUID，不允许任意文本作请求或流水身份。 */
@@ -91,7 +107,8 @@ public final class BookkeepingRules {
         String amount,
         String category,
         String date,
-        String remark
+        String remark,
+        String scope
     ) {
         String text = remark == null ? "" : remark.strip();
         if (text.length() > 200) throw new ApiException(400, "备注最多200字");
@@ -100,14 +117,17 @@ public final class BookkeepingRules {
             BookkeepingAmounts.cents(amount),
             uuid(category),
             date(date),
-            text
+            text,
+            scope(scope)
         );
     }
 
     /** 计算原始新增输入摘要；前面各字段均不含换行，备注是最后一个字段。 */
     public static String fingerprint(Input input) {
         String canonical =
-            "v1\n" +
+            "v2\n" +
+            input.scope() +
+            "\n" +
             input.type() +
             "\n" +
             input.cents() +

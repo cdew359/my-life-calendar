@@ -8,6 +8,7 @@ import type {
   Transaction,
   TransactionPage,
   UpdateInput,
+  ScopeFilter,
 } from "./types";
 import { validAmount } from "./model";
 
@@ -21,6 +22,7 @@ function transactionResponse(value: unknown): Transaction {
     typeof row.id !== "string" ||
     !idPattern.test(row.id) ||
     !["INCOME", "EXPENSE"].includes(row.type ?? "") ||
+    !(row.scope === null || row.scope === "FAMILY" || row.scope === "PERSONAL") ||
     typeof row.amount !== "string" ||
     !/^\d+\.\d{2}$/.test(row.amount) ||
     !validAmount(row.amount) ||
@@ -100,14 +102,19 @@ async function call<T>(
 }
 /** 先确认专属能力，避免把 Node 兼容入口的 HTML 当成记账响应。 */
 export async function capabilities(config: BookkeepingConfig, signal?: AbortSignal): Promise<void> {
-  const data = await call<{ capability: string; currency: string }>(
+  const data = await call<{ capability: string; currency: string; transactionScopes?: string[] }>(
     config,
     "/capabilities",
     "GET",
     undefined,
     signal,
   );
-  if (data.capability !== "bookkeeping-v1" || data.currency !== "CNY")
+  if (
+    data.capability !== "bookkeeping-v1" ||
+    data.currency !== "CNY" ||
+    !data.transactionScopes?.includes("FAMILY") ||
+    !data.transactionScopes?.includes("PERSONAL")
+  )
     throw new BookkeepingError("当前服务器尚未部署兼容的记账功能。", 404);
 }
 /** 显式幂等初始化个人账本和预置分类。 */
@@ -128,6 +135,7 @@ export async function transactions(
     page: String(filter.page),
     pageSize: String(filter.pageSize ?? 20),
   });
+  if (filter.scope) query.set("scope", filter.scope);
   if (filter.type) query.set("type", filter.type);
   if (filter.categoryId) query.set("categoryId", filter.categoryId);
   const data = await call<TransactionPage>(
@@ -147,10 +155,13 @@ export async function monthly(
   config: BookkeepingConfig,
   month: string,
   signal?: AbortSignal,
+  scope?: ScopeFilter,
 ): Promise<MonthlyStatistics> {
+  const query = new URLSearchParams({ month });
+  if (scope) query.set("scope", scope);
   const data = await call<MonthlyStatistics>(
     config,
-    "/statistics/monthly?" + new URLSearchParams({ month }),
+    "/statistics/monthly?" + query,
     "GET",
     undefined,
     signal,

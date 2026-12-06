@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS book_transaction (
  created_at BIGINT NOT NULL,
  updated_at BIGINT NOT NULL,
  deleted_at BIGINT,
+ scope VARCHAR(8),
+ CONSTRAINT valid_book_scope CHECK(scope IS NULL OR scope IN ('FAMILY','PERSONAL')),
  UNIQUE(ledger_id,client_request_id),
  CONSTRAINT fk_book_transaction_ledger FOREIGN KEY(ledger_id) REFERENCES book_ledger(id),
  CONSTRAINT fk_book_transaction_category FOREIGN KEY(category_id) REFERENCES book_category(id),

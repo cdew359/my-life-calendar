@@ -9,7 +9,11 @@ import tools.jackson.databind.annotation.JsonDeserialize;
 /** 记账接口的明确请求和响应协议。 */
 public final class BookkeepingDtos {
 
-    public record Capabilities(String capability, String currency) {}
+    public record Capabilities(
+        String capability,
+        String currency,
+        List<String> transactionScopes
+    ) {}
 
     public record LedgerResponse(BookLedgerEntity ledger, List<BookCategoryEntity> categories) {}
 
@@ -19,7 +23,9 @@ public final class BookkeepingDtos {
         @JsonDeserialize(using = TextInputDeserializer.class) String amount,
         String categoryId,
         String occurredOn,
-        String remark
+        String remark,
+        /** 本笔收支归属，新增必须为 FAMILY 或 PERSONAL。 */
+        String scope
     ) {}
 
     public record UpdateRequest(
@@ -28,7 +34,9 @@ public final class BookkeepingDtos {
         String categoryId,
         String occurredOn,
         String remark,
-        Long expectedVersion
+        Long expectedVersion,
+        /** 本笔收支归属，编辑时必须明确选择。 */
+        String scope
     ) {}
 
     public record DeleteRequest(Long expectedVersion) {}
@@ -43,9 +51,11 @@ public final class BookkeepingDtos {
         long version,
         long createdAt,
         long updatedAt,
-        Long deletedAt
+        Long deletedAt,
+        /** 历史未分类记录返回 NULL。 */
+        String scope
     ) {
-        /** 仅返回显示所需字段，不暴露归属、指纹或内部请求身份。 */
+        /** 仅返回显示所需字段，不暴露账号归属、指纹或内部请求身份。 */
         public static TransactionResponse from(BookTransactionEntity row) {
             return new TransactionResponse(
                 row.id(),
@@ -57,7 +67,8 @@ public final class BookkeepingDtos {
                 row.version(),
                 row.createdAt(),
                 row.updatedAt(),
-                row.deletedAt()
+                row.deletedAt(),
+                row.scope()
             );
         }
     }

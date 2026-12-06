@@ -240,3 +240,19 @@
     grid-template-columns: 1fr;
   }
 }
+
+.book-scope {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: #426e5b;
+}
+.book-scope-FAMILY {
+  background: #f9e8d9;
+  color: #885632;
+}
+.book-scope-pending {
+  background: #eeeae0;
+  color: #766f5f;
+}
