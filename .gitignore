@@ -22,6 +22,9 @@ backups/
 !/cloud/growth-service/src/main/resources/db/manual/001_growth_base.sql
 !/cloud/growth-service/src/main/resources/db/manual/002_coin_pool.sql
 !/cloud/growth-service/src/main/resources/db/manual/003_initialize_pool.sql
+!/cloud/growth-service/src/main/resources/db/manual/004_badge_shop.sql
+!/cloud/growth-service/src/main/resources/db/manual/005_seed_badges.sql
+!/cloud/growth-service/src/test/resources/badge-shop-test-schema.sql
 !/cloud/growth-service/src/test/resources/coin-pool-test-schema.sql
 !**/src/main/resources/schema.sql
 !/cloud/bookkeeping-service/src/main/resources/db/manual/001_transaction_scope.sql

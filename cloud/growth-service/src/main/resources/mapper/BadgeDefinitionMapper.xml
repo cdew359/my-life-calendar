@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.growth.dao.BadgeDefinitionDao">
+  <sql id="columns">
+    code,name,description,icon_key,price,enabled,version,remaining_stock,stock_version,created_at,updated_at
+  </sql>
+  <select
+    id="listVisible"
+    resultType="cn.imlaomi.cloud.growth.entity.BadgeDefinitionEntity"
+    useCache="false"
+  >
+    SELECT
+    <include refid="columns" />
+    FROM growth_badge_definition WHERE enabled=TRUE
+    <if test="afterCode != null">
+      AND code &gt; #{afterCode}
+    </if>
+    ORDER BY code LIMIT #{limit}
+  </select>
+  <select
+    id="find"
+    resultType="cn.imlaomi.cloud.growth.entity.BadgeDefinitionEntity"
+    useCache="false"
+  >
+    SELECT
+    <include refid="columns" />
+    FROM growth_badge_definition WHERE code=#{code}
+  </select>
+  <select
+    id="findForUpdate"
+    resultType="cn.imlaomi.cloud.growth.entity.BadgeDefinitionEntity"
+    useCache="false"
+    flushCache="true"
+  >
+    SELECT
+    <include refid="columns" />
+    FROM growth_badge_definition WHERE code=#{code} FOR UPDATE
+  </select>
+  <insert id="insertMissing">
+    INSERT INTO growth_badge_definition (
+    <include refid="columns" />
+    )
+    VALUES (
+    #{code},#{name},#{description},#{iconKey},#{price},#{enabled},#{version},
+    #{remainingStock},#{stockVersion},#{createdAt},#{updatedAt})
+    ON DUPLICATE KEY UPDATE code=code
+  </insert>
+  <update id="trySell">
+    UPDATE growth_badge_definition
+    SET remaining_stock=remaining_stock-1,stock_version=stock_version+1,updated_at=#{now}
+    WHERE code=#{code} AND version=#{expectedDefinitionVersion}
+    AND stock_version=#{expectedStockVersion}
+    AND enabled=TRUE AND remaining_stock=1 AND stock_version=0
+    <![CDATA[ AND #{now} >= updated_at ]]>
+  </update>
+</mapper>

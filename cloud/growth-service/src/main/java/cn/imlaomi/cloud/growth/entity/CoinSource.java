@@ -6,4 +6,6 @@ public enum CoinSource {
     ACHIEVEMENT,
     /** 发行池领取来源，仅允许 +1，必须与库存扣减及领取结果在同一事务提交。 */
     POOL_CLAIM,
+    /** 商城购买扣款来源；当前仅定义持久化类型，钱包入账 Service 尚未开放该来源。 */
+    SHOP_PURCHASE,
 }

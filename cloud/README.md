@@ -75,6 +75,8 @@ Content-Type: application/json
 
 ## 启动完整业务
 
+成长商城按 [两步规格](../spec/SPEC-badge-shop.md) 开发。S1 只补齐四表手动迁移、首批三枚徽章种子、实体和 DAO/MyBatis，以及钱包条件扣减 SQL；脚本见 [数据库说明](growth-service/src/main/resources/db/manual/README.md)。现有 WalletService 不开放商城扣款，公开流水来源白名单不变；购买与展示等五个接口留待 S2，未自动建生产表或增加线上路由。
+
 完整运行依赖 MySQL、Redis、Nacos 和 ES，并在 Nacos `CALENDAR` 分组发布 `deploy/nacos-config/` 的非私密配置。密码、数据库连接和签名密钥只通过环境变量注入，见 [本地运行说明](../docs/development.md)。
 
 `deploy/compose.yml` 是带小内存参数的部署参考，包含外部网络名称和必填环境项，需要适配自己的网络与连接，并非无需配置的一键演示。公开仓库保留可复用的示例、资源保护和备份脚本；个人服务器的一次性导入、归并和发布脚本留在本机，不作为学习环境的初始化命令。

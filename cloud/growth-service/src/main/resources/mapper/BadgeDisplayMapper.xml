@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.growth.dao.BadgeDisplayDao">
+  <sql id="columns">account_id,badge_code,version,created_at,updated_at</sql>
+  <select id="find" resultType="cn.imlaomi.cloud.growth.entity.BadgeDisplayEntity" useCache="false">
+    SELECT
+    <include refid="columns" />
+    FROM growth_badge_display WHERE account_id=#{accountId}
+  </select>
+  <select
+    id="findForUpdate"
+    resultType="cn.imlaomi.cloud.growth.entity.BadgeDisplayEntity"
+    useCache="false"
+    flushCache="true"
+  >
+    SELECT
+    <include refid="columns" />
+    FROM growth_badge_display WHERE account_id=#{accountId} FOR UPDATE
+  </select>
+  <insert id="insertMissing">
+    INSERT INTO growth_badge_display (account_id,badge_code,version,created_at,updated_at)
+    VALUES (#{accountId},NULL,0,#{now},#{now})
+    ON DUPLICATE KEY UPDATE account_id=account_id
+  </insert>
+  <update id="updateSelection">
+    UPDATE growth_badge_display
+    SET badge_code=#{badgeCode,jdbcType=VARCHAR},version=version+1,updated_at=#{now}
+    WHERE account_id=#{accountId} AND version=#{expectedVersion}
+    <![CDATA[ AND version < 9223372036854775807 AND #{now} >= updated_at ]]>
+  </update>
+</mapper>

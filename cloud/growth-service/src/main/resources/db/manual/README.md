@@ -8,6 +8,8 @@
 | 001_growth_base.sql     | 成就定义/解锁、钱包和流水四张基础表                                     | 仅空库，普通 CREATE 遇到已有表会失败，不能用于更新旧库                               |
 | 002_coin_pool.sql       | 增加发行池、日期凭据、领取终态；放开受限 POOL_CLAIM +1 与流水所有权外键 | 已有基础表的增量，不重置余额、版本或历史；要求旧约束名 valid_coin_achievement_reward |
 | 003_initialize_pool.sql | 显式保存首次启用当天的北京时间日期，创建零库存池                        | 仅首次启用；重复执行必须失败，不预先发行当天币                                       |
+| 004_badge_shop.sql | 增加商品、订单、所有权、展示四张表；允许受限商城负流水 | 完成 001、002 后的手动增量，不依赖 003；不重置既有钱包和历史 |
+| 005_seed_badges.sql | 补缺猫爪印、小星星、四叶草，各售 1 币、全服各一枚 | 完成 004 后显式执行；可重复执行，不覆盖已售库存或人工配置 |
 
 001 和 002 不硬编码 USE，让调用方明确选择目标库；000 才创建固定业务库。MySQL DDL 有隐式提交，整份脚本不是事务迁移。002 先添加新 CHECK 和引用索引，成功后才移除旧 CHECK，避免迁移中间出现无金额约束的窗口。若任何步骤失败，检查已生效的 DDL 再继续，不能盲目重跑、删表或关闭约束。
 
@@ -55,3 +57,26 @@ P4 领取 POST 与发行 Service 复用已有四份 SQL，不新增迁移；新�
 P5 三个只读基础接口不新增 DDL：CoinTransactionDao 增加 listByAccount（签名账号过滤、版本游标、可选固定来源、绑定 LIMIT、降序普通 SELECT），UserAchievementDao 增加 countByAccount（仅本人永久解锁计数）。复用账号/钱包版本唯一索引进行有界流水读取，禁止前端选择其他账号，不增加隐式初始化、发奖或自动补发。
 
 2026-12-05 本地验收：11 项 H2 持久化契约、15 项真实 MySQL 8.4.13 专项全部通过；common/growth-service 普通回归共 165 项及 Maven verify 通过。真实迁移保留旧奖励，003 的首次日期与数据库北京时间一致且重复执行被拒绝。专项涵盖两个独立上下文的 100 次条件扣减竞争、重复日期竞争、行锁回滚等待和旧 RR 快照下的请求当前读；临时资源已清理，没有连接生产库。
+
+## 商城 S1：数据结构与 DAO
+
+用户于 2026-12-07 确认分两步开发；本次仅完成 [商城规格](../../../../../../../spec/SPEC-badge-shop.md) 的 S1。004 先添加 valid_coin_business_delta 再移除 valid_coin_reward，ACHIEVEMENT 仍只允许 +1/+2，POOL_CLAIM 仍只允许 +1，新增 SHOP_PURCHASE 仅允许 -1～-1000000。原 WalletService.post 仍拒绝商城来源，不存在公开通用扣款入口。
+
+- BadgeDefinitionDao：目录及单品读取、事务内锁定商品、只补缺插入、按配置/库存版本将库存 1 扣至 0。售出不重置；配置 version 与库存 stock_version 分开。
+- BadgeOrderDao：按本人请求/订单读取，锁定请求当前读及首次终态插入；账号和请求 ID 唯一，同键不能覆盖历史。失败不伪造流水、余额或版本；数据库不保存 UNKNOWN。
+- UserBadgeDao：全局单品所有权及本人有界列表，只有精确匹配本人成功订单才能插入。badge_code 主键保证每种徽章全服最多一个所有者。
+- BadgeDisplayDao：展示设置普通/锁定读、显式补缺、按预期版本设置或清空；复合外键要求本人所有权，取消后保留行与递增版本。
+- WalletDao.tryDebit：按账号、版本、合法正金额和足额余额条件更新，拒绝负余额和版本溢出；SQL 返回 1 只证明该行更新成功，未来必须与流水、订单、库存和所有权在同一事务提交。
+
+这些 DAO 不创建事务、不处理网络鉴权或业务限流。跨表完整关系还要由 S2 Service 校验和同库事务保证，外键不证明流水来源/金额等所有业务关系。四类普通读取无写入，不自动初始化；MyBatis 使用现有 MapperScan 和 mapper-locations。
+
+本机 H2 契约运行 BadgeShopDaoTest。真实 MySQL 使用相同隔离运行器，执行实际 001、002、004 和 005，不接生产：
+
+```powershell
+$env:GROWTH_MYSQL_IT_SUITE='badge-shop'
+node cloud/tests/growth-wallet-mysql.mjs
+```
+
+S2 再增加购买事务、限流、公共 DTO 和五个 HTTP 接口。应用仍保持 spring.sql.init.mode=never；本次没有创建服务器上的表或上架线上商品。
+
+2026-12-07 S1 验收：13 项 H2 契约与 19 项真实 MySQL 8.4.13 专项通过；实际 004 保留旧钱包与奖励，005 使用 UTF-8 读取并验证三枚中文商品及重复执行保留已售配置。MySQL 用两个独立上下文完成库存、条件扣款、同请求各 100 次竞争，另验证行锁回滚等待、RR 当前读、所有权与展示约束及事务回滚。common/growth-service 共 252 项普通回归和 Maven verify 通过；XML 排版后 42 项相关测试与打包通过。测试容器及卷已清理，Docker 恢复停止。

@@ -23,4 +23,12 @@ public interface WalletDao {
         @Param("newBalance") long newBalance,
         @Param("now") long now
     );
+
+    /** 在已有事务中按本人钱包版本和足额余额扣款；调用方必须同事务写流水及订单。 */
+    int tryDebit(
+        @Param("accountId") String accountId,
+        @Param("expectedVersion") long expectedVersion,
+        @Param("amount") long amount,
+        @Param("now") long now
+    );
 }

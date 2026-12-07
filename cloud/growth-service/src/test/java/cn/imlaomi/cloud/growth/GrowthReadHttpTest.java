@@ -352,7 +352,7 @@ class GrowthReadHttpTest {
                         URLEncoder.encode(value, StandardCharsets.UTF_8)
                 ).statusCode()
             );
-        for (String value : List.of("BADGE_PURCHASE", "achievement", "bad", ""))
+        for (String value : List.of("SHOP_PURCHASE", "BADGE_PURCHASE", "achievement", "bad", ""))
             assertEquals(
                 400,
                 get("alice", "/wallet/transactions?sourceType=" + value).statusCode()

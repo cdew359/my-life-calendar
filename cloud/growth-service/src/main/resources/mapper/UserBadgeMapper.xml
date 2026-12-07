@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.imlaomi.cloud.growth.dao.UserBadgeDao">
+  <sql id="columns">badge_code,account_id,order_id,order_status,acquired_at</sql>
+  <select
+    id="findByCode"
+    resultType="cn.imlaomi.cloud.growth.entity.UserBadgeEntity"
+    useCache="false"
+  >
+    SELECT
+    <include refid="columns" />
+    FROM growth_user_badge WHERE badge_code=#{badgeCode}
+  </select>
+  <select
+    id="findOwned"
+    resultType="cn.imlaomi.cloud.growth.entity.UserBadgeEntity"
+    useCache="false"
+  >
+    SELECT
+    <include refid="columns" />
+    FROM growth_user_badge WHERE account_id=#{accountId} AND badge_code=#{badgeCode}
+  </select>
+  <select
+    id="listByAccount"
+    resultType="cn.imlaomi.cloud.growth.entity.UserBadgeEntity"
+    useCache="false"
+  >
+    SELECT
+    <include refid="columns" />
+    FROM growth_user_badge WHERE account_id=#{accountId}
+    <if test="afterCode != null">
+      AND badge_code &gt; #{afterCode}
+    </if>
+    ORDER BY badge_code LIMIT #{limit}
+  </select>
+  <insert id="insert">
+    INSERT INTO growth_user_badge (
+    <include refid="columns" />
+    ) VALUES (#{badgeCode},#{accountId},#{orderId},#{orderStatus},#{acquiredAt})
+  </insert>
+</mapper>

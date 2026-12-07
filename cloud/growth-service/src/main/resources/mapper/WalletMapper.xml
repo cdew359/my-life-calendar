@@ -26,4 +26,11 @@
     WHERE account_id=#{accountId} AND version=#{expectedVersion}
     AND version &lt; 9223372036854775807
   </update>
+  <update id="tryDebit">
+    UPDATE growth_wallet
+    SET balance=balance-#{amount},version=version+1,updated_at=#{now}
+    WHERE account_id=#{accountId} AND version=#{expectedVersion}
+    AND version &lt; 9223372036854775807 AND #{amount} BETWEEN 1 AND 1000000
+    <![CDATA[ AND balance >= #{amount} AND #{now} >= updated_at ]]>
+  </update>
 </mapper>

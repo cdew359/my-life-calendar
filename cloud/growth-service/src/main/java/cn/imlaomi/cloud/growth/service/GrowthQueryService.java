@@ -63,7 +63,13 @@ public class GrowthQueryService {
                 if (!beforeVersion.matches("[1-9][0-9]{0,18}")) throw invalid();
                 before = Long.parseLong(beforeVersion);
             }
-            if (sourceType != null) source = CoinSource.valueOf(sourceType);
+            if (sourceType != null) {
+                source = CoinSource.valueOf(sourceType);
+                // 商城目前只有数据层，公开读取仍保持已发布的两个来源。
+                if (
+                    source != CoinSource.ACHIEVEMENT && source != CoinSource.POOL_CLAIM
+                ) throw invalid();
+            }
         } catch (IllegalArgumentException failure) {
             throw invalid();
         }
