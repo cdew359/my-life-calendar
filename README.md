@@ -8,6 +8,8 @@
 
 项目原名“日历表”，从 0.6.3 起更名为“咪记”。现有账号、同步协议与客户端数据目录保持兼容。0.7.0 新增独立个人记账服务，网页和 Windows 客户端共用个人账本；后续仍可扩展其他个人记录能力。
 
+0.8.0 新增成长小屋：每日全服白白币、可配置成就、唯一徽章商城及日历徽章展示。资金与库存由独立成长服务的 MySQL 事务保证，超时保留原请求编号核对。运行和回退见 [成长发布说明](docs/growth-deployment.md)。
+
 [功能与截图](#功能与截图) · [系统架构](#系统架构) · [本地运行](#本地运行) · [验证](#验证) · [设计文档](#设计文档)
 
 产品官网：[imlaomi.cn](https://imlaomi.cn/) · 网页入口：[cal.imlaomi.cn](https://cal.imlaomi.cn/)
@@ -26,6 +28,7 @@
 | AI 计划草稿    | 自然语言生成可编辑草稿；确认后保存，不直接执行模型输出                           |
 | 日记 RAG       | ES 召回片段，MySQL 回查版本，生成带来源编号的答案，可打开日记原文                |
 | 个人记账       | 独立服务与个人账本；精确金额、幂等新增、版本编辑、软删除、月度统计与所选日期收支 |
+| 成长小屋       | 每日抢币、成就奖励、限量徽章商城、个人流水及日历徽章展示 |
 
 以下截图使用虚构样例；AI 图来自模拟响应，不代表真实模型或线上服务已经启用。
 
@@ -83,6 +86,8 @@ flowchart TD
   Nginx --> Calendar
   Nginx --> Diary
   Nginx --> Bookkeeping[bookkeeping-service]
+  Nginx --> Growth[growth-service / 可单独停用]
+  Gateway --> Growth
   Gateway --> Bookkeeping
   Gateway --> User[user-service]
   Gateway --> Calendar[calendar-service]
@@ -92,6 +97,12 @@ flowchart TD
   Nacos -.-> Calendar
   Nacos -.-> Diary
   Nacos -.-> Bookkeeping
+  Nacos -.-> Growth
+  Growth -->|校验账号| User
+  Growth -->|可信进度| Calendar
+  Growth -->|可信进度| Diary
+  Growth --> GrowthDB[(同一 MySQL 实例 / 独立 miji_growth schema)]
+  Growth --> Redis
   Bookkeeping -->|Feign 校验账号| User
   Bookkeeping --> BookDB[(同一 MySQL 实例 / 独立 miji_bookkeeping schema)]
   User --> Redis[(Redis)]
@@ -114,6 +125,8 @@ Java 服务采用 `controller → service → dao`；请求与响应用业务 DT
 2026-11-24 正式环境切换为 Nginx 直接转发三个 Java 业务服务，停止常驻 Node 与 Java Gateway；Nacos 继续提供注册配置和内部 Feign 寻址。迁移时统一登录签名密钥，并可通过旧密钥校验兼容尚未过期的 Cloud 会话。部署示例和边界见 [Nginx Cloud 部署](docs/nginx-cloud-deployment.md)。
 
 2026-11-29 增量部署第四个业务服务 bookkeeping-service，复用现有 MySQL 实例中的独立 schema 与受限数据库账号。记账在线直接保存，两端重新查询可见，不经过日历快照同步。服务可单独退出并保留记账数据，正式入口继续保留原有压力保护。
+
+2026-12-07 发布成长功能并完成真实服务联调、备份恢复及初始30分钟观察。随后2GB主机持续内存压力触发成长保护；2026-12-08 用户确认保留现有服务器容量，成长服务停机保留数据，改为先在本机 Docker 体验。网页和0.8.0客户端已包含入口，服务器停机期间成长功能不可用；原有日历、日记和记账继续运行。
 
 Node 入口与 Java 服务是兼容演进关系，共享模式使用同一个 MySQL 与 ES 索引。保留 Node 桥接模式时，不同登录密钥之间通过专用短期内部签名调用 AI，不放宽原登录校验。项目没有消息队列、分布式事务框架或多实例容量验证。
 

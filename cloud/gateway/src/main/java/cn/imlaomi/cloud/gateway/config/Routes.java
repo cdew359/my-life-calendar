@@ -53,6 +53,12 @@ public class Routes {
                     .filters(f -> f.removeRequestHeader("X-Account-Id"))
                     .uri("lb://bookkeeping-service")
             )
+            .route("growth", r ->
+                r
+                    .path("/api/growth/**")
+                    .filters(f -> f.removeRequestHeader("X-Account-Id"))
+                    .uri("lb://growth-service")
+            )
             .build();
     }
 

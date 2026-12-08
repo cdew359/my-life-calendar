@@ -2,6 +2,7 @@ import { browserStorage as localStorage } from "./lib/browserStorage";
 import TimelinePanel from "./components/TimelinePanel";
 import DiaryPanel from "./components/DiaryPanel";
 import BookkeepingPanel from "./features/bookkeeping/BookkeepingPanel";
+import GrowthPanel from "./features/growth/GrowthPanel";
 import { useConfirmation } from "./components/useConfirmation";
 import AiPanel from "./components/AiPanel";
 import { onDay } from "./lib/timelines";
@@ -330,6 +331,7 @@ export default function App() {
           <p className="tagline">计划要做的事，收下做成的事</p>
         </div>
         <nav className="feature-nav" aria-label="生活记录快捷入口">
+          <GrowthPanel key={JSON.stringify([syncUser, syncConfigured])} />
           <BookkeepingPanel key={JSON.stringify([syncUser, syncConfigured])} />
           <DiaryPanel
             key={JSON.stringify([syncUser, syncConfigured])}

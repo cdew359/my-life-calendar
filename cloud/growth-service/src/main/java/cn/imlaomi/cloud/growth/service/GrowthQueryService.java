@@ -22,7 +22,12 @@ public class GrowthQueryService {
             "achievement-refresh",
             "coin-pool",
             "coin-claims",
-            "request-results"
+            "request-results",
+            "shop-badges",
+            "badge-purchases",
+            "badge-purchase-results",
+            "owned-badges",
+            "badge-display"
         )
     );
     private final GrowthReadService reads;
@@ -65,10 +70,6 @@ public class GrowthQueryService {
             }
             if (sourceType != null) {
                 source = CoinSource.valueOf(sourceType);
-                // 商城目前只有数据层，公开读取仍保持已发布的两个来源。
-                if (
-                    source != CoinSource.ACHIEVEMENT && source != CoinSource.POOL_CLAIM
-                ) throw invalid();
             }
         } catch (IllegalArgumentException failure) {
             throw invalid();

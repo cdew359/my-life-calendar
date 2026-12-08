@@ -1,0 +1,44 @@
+# Merge with the target compose.yml after backup, schema migration and private environment setup.
+services:
+  growth-service:
+    profiles: [growth]
+    image: calendar-cloud/growth-service:${GROWTH_IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args: { SERVICE: growth-service }
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+    environment:
+      JAVA_TOOL_OPTIONS: -Duser.home=/tmp -Xms32m -Xmx80m -XX:MaxMetaspaceSize=112m -XX:ReservedCodeCacheSize=24m -XX:MaxDirectMemorySize=16m -Xss512k -XX:+UseSerialGC -XX:ActiveProcessorCount=1 -XX:+ExitOnOutOfMemoryError
+      SERVER_ADDRESS: 0.0.0.0
+      GROWTH_MYSQL_URL: jdbc:mysql://mysql:3306/miji_growth?useUnicode=true&characterEncoding=UTF-8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true&useSSL=false
+      GROWTH_MYSQL_USER: miji_growth
+      GROWTH_MYSQL_PASSWORD: ${GROWTH_MYSQL_PASSWORD:?Configure dedicated growth database password}
+      TOKEN_SECRET: ${TOKEN_SECRET:?Configure existing signing secret}
+      LEGACY_TOKEN_SECRET: ${LEGACY_TOKEN_SECRET:-}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Configure existing internal credential}
+      GROWTH_BRIDGE_SECRET: ${GROWTH_BRIDGE_SECRET:?Configure matching private provider secret}
+      GROWTH_DISCOVERY_ENABLED: "true"
+      GROWTH_COIN_ISSUANCE_SCHEDULER_ENABLED: "true"
+      NACOS_SERVER_ADDR: nacos:8848
+      NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
+      NACOS_PASSWORD: ${NACOS_PASSWORD:?Configure Nacos credentials}
+      NACOS_NAMESPACE: ${NACOS_NAMESPACE:-public}
+      SPRING_CLOUD_INETUTILS_PREFERRED_NETWORKS: ${NACOS_PRIVATE_NETWORK:?Configure private network}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Configure existing Redis password}
+      LOGGING_CONFIG: file:/opt/miji-logging/logback-spring.xml
+      LOG_DIR: /var/log/miji
+    volumes:
+      - ./logging/logback-spring.xml:/opt/miji-logging/logback-spring.xml:ro
+      - /opt/my-life/calendar-logs/growth-service:/var/log/miji
+      - /opt/my-life/calendar-logs/growth-service/nacos-client:/tmp/logs/nacos
+    networks: [private]
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "2" }

@@ -179,6 +179,50 @@ class CoinClaimRedisIT {
         assertEquals(0L, left.acquire(account, 5, 20));
     }
 
+    /** 商城双客户端竞争独立窗口，抢币窗口不受影响，坏键同样拒绝放行。 */
+    @Test
+    void shopUsesIndependentAtomicWindowAcrossClients() throws Exception {
+        String account = account();
+        String prefix = "miji:growth:{badge-shop-rate}:";
+        keys.add(prefix + "account:" + account);
+        keys.add(prefix + "global");
+        var executor = Executors.newFixedThreadPool(8);
+        var start = new CountDownLatch(1);
+        try {
+            var results = new ArrayList<Future<Long>>();
+            for (int i = 0; i < 32; i++) {
+                var instance = i % 2 == 0 ? left : right;
+                results.add(
+                    executor.submit(() -> {
+                        assertTrue(start.await(5, TimeUnit.SECONDS));
+                        return instance.acquireShop(account, 5, 20);
+                    })
+                );
+            }
+            start.countDown();
+            int allowed = 0;
+            for (var result : results) if (result.get(5, TimeUnit.SECONDS) == 0L) allowed++;
+            assertEquals(5, allowed);
+            assertEquals("5", redis.opsForValue().get(prefix + "account:" + account));
+            assertEquals("5", redis.opsForValue().get(prefix + "global"));
+            assertEquals(0L, left.acquire(account, 5, 20));
+            assertEquals("1", redis.opsForValue().get(PREFIX + "global"));
+            redis.opsForValue().set(prefix + "global", "broken", Duration.ofMillis(1000));
+            assertEquals(
+                503,
+                assertThrows(ApiException.class, () ->
+                    new cn.imlaomi.cloud.growth.service.BadgePurchaseRateLimiter(left, 5, 20).check(
+                        account
+                    )
+                ).status
+            );
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(5, TimeUnit.SECONDS));
+        }
+    }
+
     /** 创建仅连接本机测试 Redis 的独立资源。 */
     private LettuceConnectionFactory factory(int port, String password) {
         var configuration = new RedisStandaloneConfiguration("127.0.0.1", port);

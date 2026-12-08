@@ -1,6 +1,6 @@
 package cn.imlaomi.cloud.growth.entity;
 
-/** 商城永久请求结果，未查到记录的 UNKNOWN 仅用于未来公开响应。 */
+/** 商城永久请求结果，未查到记录的 UNKNOWN 仅用于公开响应。 */
 public enum BadgeOrderState {
     /** 已扣款并授予徽章。 */ SUCCEEDED,
     /** 全服唯一库存已经售罄。 */ SOLD_OUT,

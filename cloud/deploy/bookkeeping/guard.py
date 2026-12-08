@@ -7,9 +7,7 @@ import subprocess
 
 CONTAINER = "calendar-cloud-trial-bookkeeping-service-1"
 STATE = Path("/var/lib/miji-bookkeeping-guard/state.json")
-PARENT_STATE = Path(
-    "/opt/my-life/calendar-cloud-trial/deploy/state/nginx-cutover-20261124.json"
-)
+PARENT_STATE = Path("/opt/my-life/calendar-cloud-trial/deploy/state/nginx-cutover-20261124.json")
 
 
 def pressured(memory, average):

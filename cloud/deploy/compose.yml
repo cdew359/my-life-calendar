@@ -79,6 +79,7 @@ services:
     environment:
       <<: *env
       AI_ENABLED: ${AI_ENABLED:-false}
+      GROWTH_BRIDGE_SECRET: ${GROWTH_BRIDGE_SECRET:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
       AI_BRIDGE_SECRET: ${AI_BRIDGE_SECRET:-}
@@ -100,6 +101,7 @@ services:
       <<: *env
       ELASTICSEARCH_URL: http://calendar-diary-es:9200
       DIARY_INDEX: ${DIARY_INDEX:-calendar-diaries-cloud-trial-v1}
+      GROWTH_BRIDGE_SECRET: ${GROWTH_BRIDGE_SECRET:-}
       AI_BRIDGE_SECRET: ${AI_BRIDGE_SECRET:-}
     networks: [private, search]
     depends_on:

@@ -1,0 +1,9 @@
+[Unit]
+Description=Consistent backup of Miji growth wallet and badge data
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/my-life/calendar-cloud-trial/deploy/growth/backup.sh
+Nice=10
+IOSchedulingClass=idle
+UMask=0077

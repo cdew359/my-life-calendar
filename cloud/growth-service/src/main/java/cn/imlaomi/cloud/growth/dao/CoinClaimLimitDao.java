@@ -5,7 +5,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Repository;
 
-/** Redis 只控制一秒流量准入，不保存库存、钱包或永久领取结果。 */
+/** 抢币与商城共用的一秒流量算法，命名空间独立，不保存库存、钱包或永久结果。 */
 @Repository
 public class CoinClaimLimitDao {
 
@@ -32,11 +32,21 @@ public class CoinClaimLimitDao {
 
     /** 0 为允许，正数为等待毫秒，-1 或脚本异常为损坏/不可用；拒绝不扣业务库存。 */
     public Long acquire(String account, int accountLimit, int globalLimit) {
+        return execute("coin-claim-rate", account, accountLimit, globalLimit);
+    }
+
+    /** 商城复用同一原子窗口算法，键空间独立，不挤占抢币流量名额。 */
+    public Long acquireShop(String account, int accountLimit, int globalLimit) {
+        return execute("badge-shop-rate", account, accountLimit, globalLimit);
+    }
+
+    /** 命名空间只能由本类固定入口选择，不接受来自 HTTP 的任意键名。 */
+    private Long execute(String namespace, String account, int accountLimit, int globalLimit) {
         return redis.execute(
             ACQUIRE,
             List.of(
-                "miji:growth:{coin-claim-rate}:account:" + account,
-                "miji:growth:{coin-claim-rate}:global"
+                "miji:growth:{" + namespace + "}:account:" + account,
+                "miji:growth:{" + namespace + "}:global"
             ),
             Integer.toString(accountLimit),
             Integer.toString(globalLimit)

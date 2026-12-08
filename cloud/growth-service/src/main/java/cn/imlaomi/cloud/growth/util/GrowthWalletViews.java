@@ -56,6 +56,7 @@ public final class GrowthWalletViews {
             row.walletVersion() < 1 ||
             row.walletVersion() > wallet.version() ||
             row.createdAt() <= 0 ||
+            row.balanceAfter() < 0 ||
             row.balanceAfter() < row.delta() ||
             (row.walletVersion() == wallet.version() && row.balanceAfter() != wallet.balance())
         ) throw inconsistent();
@@ -70,7 +71,15 @@ public final class GrowthWalletViews {
             row.sourceReference().startsWith("coin-claim:") &&
             CoinClaimIdentity.isUuid(row.sourceReference().substring("coin-claim:".length())) &&
             row.delta() == 1;
-        if (!achievement && !claim) throw inconsistent();
+        boolean purchase =
+            row.sourceType() == CoinSource.SHOP_PURCHASE &&
+            row.sourceReference() != null &&
+            row.sourceReference().startsWith("shop-purchase:") &&
+            CoinClaimIdentity.isUuid(row.sourceReference().substring("shop-purchase:".length())) &&
+            row.delta() >= -1000000 &&
+            row.delta() <= -1 &&
+            row.balanceAfter() <= Long.MAX_VALUE + row.delta();
+        if (!achievement && !claim && !purchase) throw inconsistent();
         return new Transaction(
             row.id(),
             row.sourceType(),

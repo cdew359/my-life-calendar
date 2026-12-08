@@ -142,7 +142,7 @@ class GrowthReadHttpTest {
         assertTrue(trace.sql.isEmpty());
     }
 
-    /** 能力说明无本地 SQL，不虚构商城支持，也不因为业务表暂不可用而伪称依赖健康。 */
+    /** 能力说明声明已实现商城协议，无 SQL 且不伪称依赖实时健康。 */
     @Test
     void capabilitiesDeclareOnlyImplementedProtocolWithoutBusinessQueries() throws Exception {
         var before = rows();
@@ -155,7 +155,7 @@ class GrowthReadHttpTest {
         assertEquals(3, body.size());
         assertEquals("growth-v1", body.path("protocol").asText());
         assertEquals("BAIBAI_COIN", body.path("currency").asText());
-        assertEquals(7, body.path("features").size());
+        assertEquals(12, body.path("features").size());
         assertTrue(
             body
                 .path("features")
@@ -164,7 +164,7 @@ class GrowthReadHttpTest {
                 .toList()
                 .containsAll(List.of("wallet-overview", "wallet-transactions", "coin-claims"))
         );
-        assertFalse(response.body().contains("badge"));
+        assertTrue(response.body().contains("badge-purchases"));
         assertTrue(trace.sql.isEmpty());
         assertEquals(before, rows());
         db.execute("ALTER TABLE growth_wallet RENAME TO unavailable_wallet");
@@ -352,7 +352,7 @@ class GrowthReadHttpTest {
                         URLEncoder.encode(value, StandardCharsets.UTF_8)
                 ).statusCode()
             );
-        for (String value : List.of("SHOP_PURCHASE", "BADGE_PURCHASE", "achievement", "bad", ""))
+        for (String value : List.of("BADGE_PURCHASE", "achievement", "bad", ""))
             assertEquals(
                 400,
                 get("alice", "/wallet/transactions?sourceType=" + value).statusCode()

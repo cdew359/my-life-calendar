@@ -1,0 +1,7 @@
+[Unit]
+Description=Withdraw optional Miji growth service on sustained resource pressure
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/my-life/calendar-cloud-trial/deploy/growth/guard.py
+UMask=0077

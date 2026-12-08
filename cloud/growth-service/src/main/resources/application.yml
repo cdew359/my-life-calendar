@@ -4,6 +4,10 @@ server:
   tomcat:
     threads: { max: 8, min-spare: 1 }
 growth:
+  shop:
+    purchase:
+      account-per-second: ${GROWTH_SHOP_PURCHASE_ACCOUNT_PER_SECOND:5}
+      global-per-second: ${GROWTH_SHOP_PURCHASE_GLOBAL_PER_SECOND:20}
   coin:
     issuance-scheduler-enabled: ${GROWTH_COIN_ISSUANCE_SCHEDULER_ENABLED:false}
     claim:

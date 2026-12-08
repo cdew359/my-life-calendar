@@ -79,6 +79,8 @@ data-*.json
 !/cloud/deploy/compose.nginx.yml
 !/cloud/deploy/compose.logging.yml
 !/cloud/deploy/compose.bookkeeping.yml
+!/cloud/deploy/compose.growth.yml
+!/cloud/deploy/growth/
 !/cloud/deploy/bookkeeping/
 !/cloud/deploy/logging/
 !/cloud/deploy/nginx-cloud-map.conf
@@ -93,6 +95,7 @@ data-*.json
 /cloud/tests/*.py
 !/cloud/tests/test_pressure_guard.py
 !/cloud/tests/test_bookkeeping_guard.py
+!/cloud/tests/test_growth_guard.py
 
 # Editor, Python and OS caches
 .idea/
