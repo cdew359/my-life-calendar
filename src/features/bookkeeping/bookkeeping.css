@@ -22,7 +22,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-.daily-finance-values > div {
+.daily-finance-values > button {
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
   display: grid;
   gap: 5px;
   padding: 12px;
@@ -30,12 +35,44 @@
   border-radius: 15px;
   background: var(--accent-soft);
 }
-.daily-finance-values > div:nth-child(2) {
+.daily-finance-values > button:nth-child(2) {
   background: var(--peach);
 }
 .daily-finance-values span {
+  display: flex;
+  justify-content: space-between;
   color: var(--muted);
   font-size: 12px;
+}
+.daily-finance-values i {
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+}
+.daily-finance-values button:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+}
+.diary-dialog.daily-details {
+  width: min(480px, calc(100% - 32px));
+  max-height: 80dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.daily-details .book-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  font-size: 14px;
+}
+.daily-details .book-row p {
+  color: var(--muted);
+}
+.daily-detail-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 12px 14px;
+  margin-top: 12px;
+  background: var(--surface);
+  border-radius: 14px;
 }
 .daily-finance-values strong {
   font-size: 18px;

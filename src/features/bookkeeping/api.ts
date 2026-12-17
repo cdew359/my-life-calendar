@@ -1,5 +1,7 @@
 import type {
   BookkeepingConfig,
+  Category,
+  TransactionType,
   CreateInput,
   Ledger,
   ListFilter,
@@ -150,6 +152,39 @@ export async function transactions(
   data.items = data.items.map(transactionResponse);
   return data;
 }
+/** 月流水按日期降序排列，同一天可能跨多页。 */
+export async function dailyDetails(
+  config: BookkeepingConfig,
+  date: string,
+  type: TransactionType,
+  signal?: AbortSignal,
+) {
+  const rows: Transaction[] = [];
+  for (let page = 1; ; page++) {
+    const result = await transactions(
+      config,
+      { month: date.slice(0, 7), type, page, pageSize: 100 },
+      signal,
+    );
+    if (result.page !== page || !Number.isSafeInteger(result.pageSize) || result.pageSize < 1)
+      throw new BookkeepingError("流水分页异常，请重试。", 502);
+    for (const row of result.items) {
+      if (row.occurredOn === date && row.type === type && row.deletedAt === null) rows.push(row);
+    }
+    if (
+      !result.items.length ||
+      result.items.some((row) => row.occurredOn < date) ||
+      page * result.pageSize >= result.total
+    )
+      break;
+  }
+  const categories = rows.length
+    ? await call<Category[]>(config, "/categories?type=" + type, "GET", undefined, signal)
+    : [];
+  const names = new Map(categories.map((c) => [c.id, c.name]));
+  return rows.map((row) => ({ ...row, category: names.get(row.categoryId) ?? "未找到分类" }));
+}
+
 /** 查询全月概览及分类汇总，不依赖当前流水页。 */
 export async function monthly(
   config: BookkeepingConfig,

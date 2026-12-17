@@ -10,6 +10,42 @@ import {
 import * as api from "../src/features/bookkeeping/api";
 import type { TransactionInput } from "../src/features/bookkeeping/types";
 
+test("当日支出跨页读取，排除相邻日期和其他类型，读到更早日期即停止", async (t) => {
+  const cfg = { server: "https://example.invalid", token: "test" };
+  const categoryId = "00000000-0000-4000-8000-000000000002";
+  const pages: number[] = [];
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL) => {
+    const url = new URL(String(input));
+    assert.equal(url.searchParams.get("type"), "EXPENSE");
+    if (url.pathname.endsWith("/categories"))
+      return Response.json([{ id: categoryId, name: "餐饮" }]);
+    assert.equal(url.searchParams.get("month"), "2026-12");
+    const page = Number(url.searchParams.get("page"));
+    pages.push(page);
+    const items = (page === 1 ? [18, 17, 17] : [17, 16, 15]).map((day, i) => ({
+      id: "00000000-0000-4000-8000-0000000000" + page + i,
+      categoryId,
+      occurredOn: "2026-12-" + day,
+      type: page === 1 && i === 1 ? "INCOME" : "EXPENSE",
+      amount: "8.30",
+      scope: "FAMILY",
+      remark: "早餐",
+      version: 1,
+      createdAt: 1,
+      updatedAt: 1,
+      deletedAt: null,
+    }));
+    return Response.json({ page, pageSize: 3, total: 9, items });
+  });
+  const rows = await api.dailyDetails(cfg, "2026-12-17", "EXPENSE");
+  assert.deepEqual(pages, [1, 2]);
+  assert.deepEqual(
+    rows.map((row) => row.category),
+    ["餐饮", "餐饮"],
+  );
+  assert.ok(rows.every((row) => row.occurredOn === "2026-12-17" && row.type === "EXPENSE"));
+});
+
 test("家庭归属同时传入流水与月度统计，历史待分类记录不丢失", async (t) => {
   const urls: string[] = [];
   const row = {

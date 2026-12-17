@@ -383,7 +383,7 @@ select:focus-visible {
   .panel-col .daily-finance {
     margin: 12px 0 14px;
   }
-  .panel-col .daily-finance-values > div {
+  .panel-col .daily-finance-values > button {
     padding: 9px 12px;
     gap: 3px;
   }
