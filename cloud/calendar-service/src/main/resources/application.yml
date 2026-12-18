@@ -30,6 +30,7 @@ spring:
   sql:
     init:
       mode: always
+      schema-locations: classpath:schema.sql,classpath:weekly.sql
   jackson:
     deserialization:
       fail-on-trailing-tokens: true

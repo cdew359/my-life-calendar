@@ -27,6 +27,7 @@ backups/
 !/cloud/growth-service/src/test/resources/badge-shop-test-schema.sql
 !/cloud/growth-service/src/test/resources/coin-pool-test-schema.sql
 !**/src/main/resources/schema.sql
+!/cloud/calendar-service/src/main/resources/weekly.sql
 !/cloud/bookkeeping-service/src/main/resources/db/manual/001_transaction_scope.sql
 !/cloud/growth-service/src/test/resources/achievement-test-schema.sql
 !/cloud/growth-service/src/test/resources/wallet-test-schema.sql

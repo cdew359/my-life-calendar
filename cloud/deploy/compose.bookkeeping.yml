@@ -27,6 +27,7 @@ services:
       TOKEN_SECRET: ${TOKEN_SECRET:?Configure existing signing secret}
       LEGACY_TOKEN_SECRET: ${LEGACY_TOKEN_SECRET:-}
       INTERNAL_KEY: ${INTERNAL_KEY:?Configure existing internal credential}
+      WEEKLY_BRIDGE_SECRET: ${WEEKLY_BRIDGE_SECRET:-}
       LOGGING_CONFIG: file:/opt/miji-logging/logback-spring.xml
       LOG_DIR: /var/log/miji
     volumes:

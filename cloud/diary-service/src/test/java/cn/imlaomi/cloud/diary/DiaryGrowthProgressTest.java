@@ -51,6 +51,34 @@ class DiaryGrowthProgressTest {
     @Autowired
     DiaryEntryDao entries;
 
+    @Autowired
+    cn.imlaomi.cloud.diary.dao.WeeklyDiaryDao weekly;
+
+    /** 日记周报仅返回已保存的有效日记篇数，签名不能跨账号、日期或用途重放。 */
+    @Test
+    void weeklyCounts() {
+        store("alice", "2026-11-29", "上周", 1, false);
+        store("alice", "2026-12-01", "本周", 1, false);
+        store("alice", "2026-12-02", "删除", 1, true);
+        store("alice", "2026-12-03", "占位", 0, false);
+        store("alice", "2026-12-04", "  ", 1, false);
+        store("bob", "2026-12-01", "其他人", 1, false);
+        String secret = "test-only-weekly-1234567890-1234567890";
+        var verifier = new cn.imlaomi.cloud.common.util.AiBridgeTokens(secret);
+        var api = new cn.imlaomi.cloud.diary.controller.WeeklyDiaryController(weekly, secret);
+        String body = "2026-11-30";
+        var token = verifier.issue("alice", "weekly-diary", body);
+        var counts = api.read(token, body);
+        assertThat(counts.current()).isOne();
+        assertThat(counts.previous()).isOne();
+        assertThatThrownBy(() -> api.read(token, "2026-12-07")).isInstanceOf(
+            cn.imlaomi.cloud.common.exception.ApiException.class
+        );
+        assertThatThrownBy(() ->
+            api.read(verifier.issue("alice", "weekly-book", body), body)
+        ).isInstanceOf(cn.imlaomi.cloud.common.exception.ApiException.class);
+    }
+
     @MockitoBean
     DiarySearchDao search;
 

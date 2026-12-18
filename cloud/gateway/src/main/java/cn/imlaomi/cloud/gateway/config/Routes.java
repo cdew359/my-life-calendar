@@ -25,7 +25,7 @@ public class Routes {
             )
             .route("calendar", r ->
                 r
-                    .path("/api/data")
+                    .path("/api/data", "/api/weekly/**")
                     .filters(f -> f.removeRequestHeader("X-Account-Id"))
                     .uri("lb://calendar-service")
             )

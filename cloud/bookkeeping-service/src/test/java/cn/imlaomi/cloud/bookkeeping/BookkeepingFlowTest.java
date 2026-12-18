@@ -31,6 +31,26 @@ class BookkeepingFlowTest {
     BookkeepingService service;
 
     @Autowired
+    cn.imlaomi.cloud.bookkeeping.dao.WeeklyBookDao weekly;
+
+    /** 跨月查询只汇总本人有效支出，同日同分类按分求和。 */
+    @Test
+    void weeklyAmounts() {
+        service.create("alice", request("alice", "EXPENSE", "0.10", "2026-11-30"));
+        service.create("alice", request("alice", "EXPENSE", "0.20", "2026-11-30"));
+        service.create("alice", request("alice", "EXPENSE", "5.00", "2026-12-01"));
+        service.create("alice", request("alice", "EXPENSE", "9.00", "2026-12-07"));
+        service.create("bob", request("bob", "EXPENSE", "8.00", "2026-12-01"));
+        var mon = java.time.LocalDate.parse("2026-11-30");
+        var data = weekly.groups("alice", mon, mon.plusWeeks(1));
+        assertThat(data).hasSize(2);
+        assertThat(data.get(0).day()).isEqualTo("2026-11-30");
+        assertThat(data.get(0).entries()).isEqualTo(2);
+        assertThat(data.get(0).cents()).isEqualTo(30);
+        assertThat(weekly.largest("alice", mon, mon.plusWeeks(1)).get(0).cents()).isEqualTo(500);
+    }
+
+    @Autowired
     BookkeepingStatisticsService statistics;
 
     @Autowired

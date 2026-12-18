@@ -107,6 +107,14 @@ Content-Type: application/json
 
 日历按账号保存 JSON 快照；日记按账号和日期保存独立行及版本。Node 与 Java 的共享模式使用同一 MySQL 和 ES 索引。历史双入口模式的令牌签名独立；正式切换至 Nginx 时统一签名密钥，并可配置旧密钥兼容过渡会话。并未将所有 Plan 拆成关系表。
 
+## 每周报告
+
+[周报规格](../spec/SPEC-weekly-report.md)覆盖网页和 Windows 客户端。calendar-service 启动时按顺序加载 schema.sql 与 weekly.sql。已有库上线前先备份，按需由维护账号提前执行幂等建表脚本。三项业务服务 calendar-service、diary-service 和 bookkeeping-service 需通过私有环境设置同一个独立的 WEEKLY_BRIDGE_SECRET（至少 32 字符）。先升级两个只读提供方，再升级日历服务并更新 Nginx 路由与前端。缺少密钥时统计提供方拒绝请求，不能用空金额代替。无需成长服务。
+
+公开的 /api/weekly/ 路径复用登录过滤器。GET reports 读取当前授权状态和历史摘要，PUT settings 提交 enabled 和 version。GET 或 PUT reports/{week}/{kind} 读取或编辑正文，子路径 seen 和 refresh 使用 POST。week 为周一日期，kind 可选 LIFE、WORK、FINANCE。两个 /internal/weekly/ 统计接口仅限私网签名调用。
+
+开启需要用户单独同意，AI 沿用现有 DeepSeek 总开关、密钥、Redis 名额及每日配额。后台每 15 秒检查到期任务，单线程分批生成，周日北京时间 21:00 开始，周一 00:10 补算。任务表持久化游标、执行租约和重试状态。可通过 WEEKLY_SCHEDULER_ENABLED=false 暂停自动处理。关闭账号授权不删除历史。启用前用隔离账号确认内存余量，不用真实私人资料测试模型。
+
 ## AI 与 RAG
 
 AI 默认关闭，承载在 calendar-service 中，不新增 JVM。事件提取只生成 DTO 草稿，不直接写入日历；问答先进行当前账号范围内的 ES 召回和 MySQL 版本回查，再由 Spring AI `RetrievalAugmentationAdvisor` 传递少量材料。全文检索一期不使用向量数据库。
