@@ -1,0 +1,529 @@
+{
+  "title": "咪记 · JVM 运行监控",
+  "uid": "miji-jvm",
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timezone": "Asia/Shanghai",
+  "__inputs": [
+    {
+      "name": "DS_PROMETHEUS",
+      "label": "Prometheus",
+      "type": "datasource",
+      "pluginId": "prometheus",
+      "pluginName": "Prometheus"
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "堆内存占用率",
+      "description": "各堆内存池用量之和除以有效的池上限之和。",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "用户",
+          "expr": "100 * sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"user\",area=\"heap\"}) / sum(jvm_memory_max_bytes{job=\"miji\",instance=\"miji-prod\",service=\"user\",area=\"heap\"} > 0)",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "日历",
+          "expr": "100 * sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"calendar\",area=\"heap\"}) / sum(jvm_memory_max_bytes{job=\"miji\",instance=\"miji-prod\",service=\"calendar\",area=\"heap\"} > 0)",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "legendFormat": "日记",
+          "expr": "100 * sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"diary\",area=\"heap\"}) / sum(jvm_memory_max_bytes{job=\"miji\",instance=\"miji-prod\",service=\"diary\",area=\"heap\"} > 0)",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "legendFormat": "记账",
+          "expr": "100 * sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"bookkeeping\",area=\"heap\"}) / sum(jvm_memory_max_bytes{job=\"miji\",instance=\"miji-prod\",service=\"bookkeeping\",area=\"heap\"} > 0)",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "堆内存已用",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "用户",
+          "expr": "sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"user\",area=\"heap\"})",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "日历",
+          "expr": "sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"calendar\",area=\"heap\"})",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "legendFormat": "日记",
+          "expr": "sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"diary\",area=\"heap\"})",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "legendFormat": "记账",
+          "expr": "sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"bookkeeping\",area=\"heap\"})",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "非堆内存已用",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "用户",
+          "expr": "sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"user\",area=\"nonheap\"})",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "日历",
+          "expr": "sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"calendar\",area=\"nonheap\"})",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "legendFormat": "日记",
+          "expr": "sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"diary\",area=\"nonheap\"})",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "legendFormat": "记账",
+          "expr": "sum(jvm_memory_used_bytes{job=\"miji\",instance=\"miji-prod\",service=\"bookkeeping\",area=\"nonheap\"})",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "存活线程",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "用户",
+          "expr": "jvm_threads_live_threads{job=\"miji\",instance=\"miji-prod\",service=\"user\"}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "日历",
+          "expr": "jvm_threads_live_threads{job=\"miji\",instance=\"miji-prod\",service=\"calendar\"}",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "legendFormat": "日记",
+          "expr": "jvm_threads_live_threads{job=\"miji\",instance=\"miji-prod\",service=\"diary\"}",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "legendFormat": "记账",
+          "expr": "jvm_threads_live_threads{job=\"miji\",instance=\"miji-prod\",service=\"bookkeeping\"}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "阻塞线程",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "用户",
+          "expr": "jvm_threads_states_threads{job=\"miji\",instance=\"miji-prod\",service=\"user\",state=\"blocked\"}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "日历",
+          "expr": "jvm_threads_states_threads{job=\"miji\",instance=\"miji-prod\",service=\"calendar\",state=\"blocked\"}",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "legendFormat": "日记",
+          "expr": "jvm_threads_states_threads{job=\"miji\",instance=\"miji-prod\",service=\"diary\",state=\"blocked\"}",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "legendFormat": "记账",
+          "expr": "jvm_threads_states_threads{job=\"miji\",instance=\"miji-prod\",service=\"bookkeeping\",state=\"blocked\"}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "GC 暂停次数 · 近 5 分钟",
+      "description": "按采样推算。至少两次采样后显示，尚未发生 GC 时可能没有数据。",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "用户",
+          "expr": "sum(increase(jvm_gc_pause_seconds_count{job=\"miji\",instance=\"miji-prod\",service=\"user\"}[5m]))",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "日历",
+          "expr": "sum(increase(jvm_gc_pause_seconds_count{job=\"miji\",instance=\"miji-prod\",service=\"calendar\"}[5m]))",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "legendFormat": "日记",
+          "expr": "sum(increase(jvm_gc_pause_seconds_count{job=\"miji\",instance=\"miji-prod\",service=\"diary\"}[5m]))",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "legendFormat": "记账",
+          "expr": "sum(increase(jvm_gc_pause_seconds_count{job=\"miji\",instance=\"miji-prod\",service=\"bookkeeping\"}[5m]))",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "GC 暂停总耗时 · 近 5 分钟",
+      "description": "按采样推算，至少需要两次采样。",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "用户",
+          "expr": "1000 * sum(increase(jvm_gc_pause_seconds_sum{job=\"miji\",instance=\"miji-prod\",service=\"user\"}[5m]))",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "日历",
+          "expr": "1000 * sum(increase(jvm_gc_pause_seconds_sum{job=\"miji\",instance=\"miji-prod\",service=\"calendar\"}[5m]))",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "legendFormat": "日记",
+          "expr": "1000 * sum(increase(jvm_gc_pause_seconds_sum{job=\"miji\",instance=\"miji-prod\",service=\"diary\"}[5m]))",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "legendFormat": "记账",
+          "expr": "1000 * sum(increase(jvm_gc_pause_seconds_sum{job=\"miji\",instance=\"miji-prod\",service=\"bookkeeping\"}[5m]))",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "进程运行时间",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "用户",
+          "expr": "process_uptime_seconds{job=\"miji\",instance=\"miji-prod\",service=\"user\"}",
+          "range": true
+        },
+        {
+          "refId": "B",
+          "legendFormat": "日历",
+          "expr": "process_uptime_seconds{job=\"miji\",instance=\"miji-prod\",service=\"calendar\"}",
+          "range": true
+        },
+        {
+          "refId": "C",
+          "legendFormat": "日记",
+          "expr": "process_uptime_seconds{job=\"miji\",instance=\"miji-prod\",service=\"diary\"}",
+          "range": true
+        },
+        {
+          "refId": "D",
+          "legendFormat": "记账",
+          "expr": "process_uptime_seconds{job=\"miji\",instance=\"miji-prod\",service=\"bookkeeping\"}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": ["lastNotNull"]
+        }
+      }
+    }
+  ]
+}

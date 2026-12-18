@@ -1,0 +1,42 @@
+# Optional overlay after compose.yml and compose.bookkeeping.yml. No published ports.
+x-metrics: &metrics
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
+  MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED: "true"
+
+services:
+  user-service:
+    environment: *metrics
+  calendar-service:
+    environment: *metrics
+  diary-service:
+    environment: *metrics
+  bookkeeping-service:
+    environment: *metrics
+  alloy:
+    image: grafana/alloy:${ALLOY_VERSION:?Set a tested Alloy version}
+    profiles: [metrics]
+    command:
+      ["run", "--disable-reporting", "--storage.path=/var/lib/alloy", "/etc/alloy/config.alloy"]
+    restart: "no"
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    environment:
+      GOMEMLIMIT: 80MiB
+      GOMAXPROCS: "1"
+      METRICS_URL: ${METRICS_URL:?Grafana Cloud Prometheus remote write URL}
+      METRICS_USER: ${METRICS_USER:?Grafana Cloud metrics instance ID}
+    volumes:
+      - ./monitoring/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy
+    secrets: [metrics_token]
+    networks: [private, metrics-egress]
+    logging:
+      options: { max-size: "5m", max-file: "2" }
+networks:
+  metrics-egress: {}
+volumes:
+  alloy-data: {}
+secrets:
+  metrics_token:
+    file: ${METRICS_TOKEN_FILE:?Absolute path to token outside repository}

@@ -1,0 +1,92 @@
+prometheus.scrape "miji" {
+  targets = [
+    {"__address__" = "user-service:8801", "service" = "user"},
+    {"__address__" = "calendar-service:8802", "service" = "calendar"},
+    {"__address__" = "diary-service:8803", "service" = "diary"},
+    {"__address__" = "bookkeeping-service:8804", "service" = "bookkeeping"},
+  ]
+  job_name        = "miji"
+  metrics_path    = "/actuator/prometheus"
+  scrape_interval = "60s"
+  scrape_timeout  = "8s"
+  forward_to      = [prometheus.relabel.selected.receiver]
+}
+
+prometheus.exporter.unix "host" {
+  set_collectors = ["cpu", "meminfo", "vmstat", "loadavg", "pressure"]
+}
+
+prometheus.scrape "host" {
+  targets         = prometheus.exporter.unix.host.targets
+  job_name        = "miji-host"
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.selected.receiver]
+}
+
+prometheus.exporter.blackbox "health" {
+  config = "{ modules: { health: { prober: http, timeout: 5s, http: { preferred_ip_protocol: ip4, follow_redirects: false, valid_status_codes: [200] } } } }"
+  target {
+    name    = "user"
+    address = "http://user-service:8801/actuator/health"
+    module  = "health"
+    labels  = { service = "user" }
+  }
+  target {
+    name    = "calendar"
+    address = "http://calendar-service:8802/actuator/health"
+    module  = "health"
+    labels  = { service = "calendar" }
+  }
+  target {
+    name    = "diary"
+    address = "http://diary-service:8803/actuator/health"
+    module  = "health"
+    labels  = { service = "diary" }
+  }
+  target {
+    name    = "bookkeeping"
+    address = "http://bookkeeping-service:8804/actuator/health"
+    module  = "health"
+    labels  = { service = "bookkeeping" }
+  }
+}
+
+prometheus.scrape "health" {
+  targets         = prometheus.exporter.blackbox.health.targets
+  job_name        = "miji-health"
+  scrape_interval = "60s"
+  forward_to      = [prometheus.relabel.selected.receiver]
+}
+
+prometheus.relabel "selected" {
+  rule {
+    target_label = "instance"
+    replacement  = "miji-prod"
+  }
+  rule {
+    source_labels = ["__name__"]
+    regex         = "up|probe_(success|duration_seconds|http_status_code)|node_(cpu_seconds_total|memory_(MemAvailable|MemTotal|SwapTotal|SwapFree)_bytes|load[0-9]+|vmstat_pswp(in|out)|pressure_memory_.*_seconds_total)|process_cpu_usage|process_uptime_seconds|jvm_memory_(used|max|committed)_bytes|jvm_threads_(live|peak|daemon|states)_threads|jvm_gc_pause_seconds_(sum|count|max)|jvm_gc_memory_allocated_bytes_total|jvm_classes_loaded_classes"
+    action        = "keep"
+  }
+  forward_to = [prometheus.remote_write.cloud.receiver]
+}
+
+prometheus.remote_write "cloud" {
+  endpoint {
+    url = sys.env("METRICS_URL")
+    basic_auth {
+      username      = sys.env("METRICS_USER")
+      password_file = "/run/secrets/metrics_token"
+    }
+    queue_config {
+      max_shards = 2
+      capacity   = 2000
+      max_samples_per_send = 500
+    }
+  }
+  wal {
+    truncate_frequency = "15m"
+    min_keepalive_time = "5m"
+    max_keepalive_time = "1h"
+  }
+}

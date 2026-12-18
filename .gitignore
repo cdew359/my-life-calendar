@@ -75,6 +75,11 @@ data-*.json
 
 # Keep reusable deployment examples; omit one-off operations on personal servers
 /cloud/deploy/*
+!/cloud/deploy/compose.metrics.yml
+!/cloud/deploy/monitoring/
+/cloud/deploy/monitoring/*
+!/cloud/deploy/monitoring/config.alloy
+!/cloud/deploy/monitoring/jvm.json
 !/cloud/deploy/Dockerfile
 !/cloud/deploy/compose.yml
 !/cloud/deploy/compose.nginx.yml
